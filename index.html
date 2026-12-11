@@ -1,0 +1,3992 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Marvel Multiverse: Apocalipsis Definitivo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chakra+Petch:ital,wght@0,500;0,700;1,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060409;
+      font-family: 'Chakra Petch', sans-serif;
+      color: #f8fafc;
+    }
+    .font-comic {
+      font-family: 'Bangers', cursive;
+      letter-spacing: 0.06em;
+    }
+    .arcade-panel {
+      background: linear-gradient(155deg, rgba(16, 13, 24, 0.95), rgba(8, 6, 12, 0.98));
+      border: 2px solid rgba(250, 204, 21, 0.45);
+      box-shadow: 0 0 36px rgba(234, 179, 8, 0.18), inset 0 0 24px rgba(0, 0, 0, 0.8);
+    }
+    .hero-card, .boss-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+    }
+    .hero-card:hover, .boss-card:hover {
+      transform: translateY(-2px) scale(1.015);
+    }
+    .hero-card.sel-p1 {
+      border-color: #38bdf8 !important;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.65);
+      background: linear-gradient(180deg, rgba(14, 116, 144, 0.4), rgba(15, 23, 42, 0.96));
+    }
+    .hero-card.sel-p2 {
+      border-color: #fb7185 !important;
+      box-shadow: 0 0 18px rgba(251, 113, 133, 0.65);
+      background: linear-gradient(180deg, rgba(190, 18, 60, 0.4), rgba(15, 23, 42, 0.96));
+    }
+    .hero-card.sel-both {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 22px rgba(250, 204, 21, 0.8);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(251, 113, 133, 0.32));
+    }
+    .boss-card.sel-boss {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.65);
+      background: linear-gradient(180deg, rgba(234, 179, 8, 0.22), rgba(15, 23, 42, 0.96));
+    }
+    .btn-arcade {
+      background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+      color: #09060a;
+      border: 2px solid #fef08a;
+      box-shadow: 0 4px 0 #854d0e, 0 0 18px rgba(250, 204, 21, 0.45);
+      transition: all 0.1s ease;
+    }
+    .btn-arcade:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-arcade:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #854d0e;
+    }
+    .btn-secondary {
+      background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+      color: #f8fafc;
+      border: 2px solid #64748b;
+      box-shadow: 0 4px 0 #0f172a;
+      transition: all 0.1s ease;
+    }
+    .btn-secondary:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #0f172a;
+    }
+    .touch-btn {
+      background: rgba(15, 23, 42, 0.84);
+      border: 2px solid rgba(250, 204, 21, 0.65);
+      backdrop-filter: blur(6px);
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .touch-btn:active, .touch-btn.active {
+      background: rgba(250, 204, 21, 0.42);
+      transform: scale(0.92);
+    }
+    #virtualJoystickBase {
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #eab308;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="relative w-screen h-screen overflow-hidden flex flex-col">
+
+  <!-- CANVAS PRINCIPAL -->
+  <canvas id="gameCanvas" class="absolute inset-0 w-full h-full block z-0"></canvas>
+
+  <!-- CONTROLES SUPERIORES GLOBALES -->
+  <div class="absolute top-2 right-2 sm:top-3 sm:right-3 z-30 flex items-center gap-1.5">
+    <button id="btnOpenControls" title="Configurar Controles P1 y P2" class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-sky-500/60 text-sky-300 text-xs font-bold hover:bg-slate-800 transition flex items-center gap-1 shadow-lg cursor-pointer">
+      <span>🎮</span>
+      <span>Controles P1/P2</span>
+    </button>
+    <button id="btnToggleSound" title="Activar/Silenciar Sonido" class="px-2.5 py-1.5 rounded-lg bg-slate-900/90 border border-yellow-500/50 text-yellow-300 text-xs font-bold hover:bg-slate-800 transition flex items-center gap-1 shadow-lg cursor-pointer">
+      <span id="soundIcon">🔊</span>
+      <span class="hidden sm:inline" id="soundLabel">Audio</span>
+    </button>
+    <button id="btnChangeHeroHud" class="hidden px-2.5 py-1.5 rounded-lg bg-red-950/90 border border-red-500/60 text-red-200 text-xs font-bold hover:bg-red-900 transition shadow-lg cursor-pointer">
+      🏠 Cambiar Modo / Héroes
+    </button>
+  </div>
+
+  <!-- HUD DE COMBATE -->
+  <div id="battleHud" class="hidden absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 z-20 pointer-events-none flex flex-col gap-1.5">
+    <div class="flex flex-col lg:flex-row justify-between items-start gap-2 pr-24 sm:pr-48">
+
+      <!-- BARRAS DE JUGADORES (P1 Y P2) -->
+      <div class="flex flex-wrap sm:flex-nowrap gap-2 w-full lg:w-auto">
+        <!-- JUGADOR 1 -->
+        <div class="flex-1 sm:w-64 bg-slate-950/88 border-2 border-sky-400/85 rounded-xl p-2 shadow-xl backdrop-blur-sm">
+          <div class="flex items-center gap-2 mb-1">
+            <canvas id="hudP1Avatar" width="42" height="42" class="w-9 h-9 rounded-lg bg-slate-900 border border-sky-400/60 shrink-0"></canvas>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-bold px-1.5 rounded bg-sky-500/30 text-sky-300 mr-1">P1</span>
+                <span id="hudP1Name" class="font-comic text-base sm:text-lg text-yellow-300 truncate flex-1">CYCLOPS</span>
+                <span id="hudP1HpText" class="text-[11px] font-bold text-slate-200 ml-1">120/120</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 mt-0.5">
+                <div id="hudP1HpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-150" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-between items-center text-[10px] font-bold mb-0.5">
+            <span id="hudP1SpecLabel" class="text-cyan-300">Esp [X]: ¡LISTO!</span>
+            <span id="hudP1UltReady" class="text-amber-300 animate-pulse hidden">⚡ DEF [C/ESP] ¡LISTO!</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
+            <div id="hudP1EnergyBar" class="h-full bg-gradient-to-r from-sky-500 via-cyan-300 to-yellow-300 transition-all duration-150" style="width: 40%"></div>
+          </div>
+        </div>
+
+        <!-- JUGADOR 2 (CO-OP) -->
+        <div id="hudP2Card" class="hidden flex-1 sm:w-64 bg-slate-950/88 border-2 border-rose-400/85 rounded-xl p-2 shadow-xl backdrop-blur-sm">
+          <div class="flex items-center gap-2 mb-1">
+            <canvas id="hudP2Avatar" width="42" height="42" class="w-9 h-9 rounded-lg bg-slate-900 border border-rose-400/60 shrink-0"></canvas>
+            <div class="flex-1 min-w-0">
+              <div class="flex justify-between items-center">
+                <span class="text-[10px] font-bold px-1.5 rounded bg-rose-500/30 text-rose-300 mr-1">P2</span>
+                <span id="hudP2Name" class="font-comic text-base sm:text-lg text-rose-300 truncate flex-1">WOLVERINE</span>
+                <span id="hudP2HpText" class="text-[11px] font-bold text-slate-200 ml-1">150/150</span>
+              </div>
+              <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-600 mt-0.5">
+                <div id="hudP2HpBar" class="h-full bg-gradient-to-r from-emerald-500 to-lime-400 transition-all duration-150" style="width: 100%"></div>
+              </div>
+            </div>
+          </div>
+          <div class="flex justify-between items-center text-[10px] font-bold mb-0.5">
+            <span id="hudP2SpecLabel" class="text-rose-300">Esp [2/M]: ¡LISTO!</span>
+            <span id="hudP2UltReady" class="text-amber-300 animate-pulse hidden">⚡ DEF [3/ENT] ¡LISTO!</span>
+          </div>
+          <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
+            <div id="hudP2EnergyBar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-yellow-300 transition-all duration-150" style="width: 40%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRA DEL VILLANO / MODO ACTUAL -->
+      <div class="w-full lg:w-96 bg-slate-950/88 border-2 border-amber-500/80 rounded-xl p-2 shadow-xl backdrop-blur-sm">
+        <div class="flex justify-between items-center mb-1">
+          <span id="hudEnemyTitle" class="font-comic text-base sm:text-xl text-amber-400 tracking-wider truncate">MODO DOCTOR DOOM</span>
+          <span id="hudEnemyHpText" class="text-xs font-bold text-slate-200 ml-2 shrink-0">Oleada 1</span>
+        </div>
+        <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-600">
+          <div id="hudEnemyHpBar" class="h-full bg-gradient-to-r from-red-600 via-orange-500 to-yellow-400 transition-all duration-150" style="width: 100%"></div>
+        </div>
+        <div id="hudBossStatus" class="text-[11px] text-amber-200/95 mt-1 font-semibold truncate">
+          Latveria Apocalíptica • Vence a los Doombots
+        </div>
+      </div>
+    </div>
+
+    <!-- LEYENDA RÁPIDA DE TECLAS -->
+    <div id="desktopControlsHint" class="hidden lg:flex items-center gap-3 self-start bg-slate-950/85 border border-slate-700/80 rounded-lg px-3 py-1 text-[11px] text-slate-300">
+      <span id="hudP1KeySummary"><strong class="text-sky-400">P1:</strong> WASD • Básico: <b>Z</b> • Especial: <b>X</b> • Definitivo: <b>C</b></span>
+      <span id="desktopP2Hint" class="hidden text-rose-300 border-l border-slate-700 pl-3">
+        <strong>P2:</strong> Flechas • Básico: <b>N / 1</b> • Especial: <b>M / 2</b> • Definitivo: <b>Enter / 3</b>
+      </span>
+    </div>
+  </div>
+
+  <!-- CONTROLES TÁCTILES OPTIMIZADOS PARA CELULAR (P1 Y OPCIONAL P2) -->
+  <div id="touchControls" class="hidden absolute bottom-3 left-3 right-3 z-20 flex flex-col gap-2 pointer-events-none select-none">
+    <!-- BARRA TÁCTIL EXTRA PARA JUGADOR 2 EN PANTALLA COMPARTIDA -->
+    <div id="touchControlsP2" class="hidden flex justify-between items-center bg-rose-950/75 border border-rose-500/60 rounded-2xl p-2 pointer-events-auto backdrop-blur-sm">
+      <div class="flex items-center gap-1.5">
+        <span class="text-[10px] font-bold text-rose-300 px-1">P2</span>
+        <button data-p2-dir="left" class="touch-btn w-10 h-10 rounded-xl border-rose-400 text-white font-bold">◀</button>
+        <div class="flex flex-col gap-1">
+          <button data-p2-dir="up" class="touch-btn w-10 h-8 rounded-lg border-rose-400 text-white font-bold text-xs">▲</button>
+          <button data-p2-dir="down" class="touch-btn w-10 h-8 rounded-lg border-rose-400 text-white font-bold text-xs">▼</button>
+        </div>
+        <button data-p2-dir="right" class="touch-btn w-10 h-10 rounded-xl border-rose-400 text-white font-bold">▶</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <button data-p2-action="attack" class="touch-btn px-3 py-2 rounded-xl border-rose-400 text-rose-200 font-bold text-xs">⚔️ ATK</button>
+        <button data-p2-action="special" class="touch-btn px-3 py-2 rounded-xl border-pink-400 text-pink-200 font-bold text-xs">✨ ESP</button>
+        <button data-p2-action="ultimate" class="touch-btn px-3 py-2 rounded-xl border-amber-400 text-amber-300 font-bold text-xs">⚡ DEF</button>
+      </div>
+    </div>
+
+    <div class="flex justify-between items-end w-full">
+      <!-- JOYSTICK ANALÓGICO TÁCTIL 360° (P1) -->
+      <div id="virtualJoystickBase" class="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-slate-950/75 border-2 border-yellow-400/60 shadow-[0_0_20px_rgba(0,0,0,0.8)] flex items-center justify-center pointer-events-auto backdrop-blur-sm">
+        <div class="w-16 h-16 rounded-full border border-slate-700/70 pointer-events-none"></div>
+        <div id="virtualJoystickKnob" class="absolute w-14 h-14 rounded-full bg-gradient-to-b from-yellow-300 to-amber-500 border-2 border-white shadow-lg pointer-events-none transition-transform duration-75"></div>
+      </div>
+
+      <!-- BOTONES DE PODERES ERGONÓMICOS PARA PULGAR (P1) -->
+      <div class="flex flex-col items-end gap-2.5 pointer-events-auto">
+        <button id="btnTouchUltimate" data-action="ultimate" class="touch-btn px-4 py-2.5 rounded-2xl border-amber-400 text-amber-300 font-comic text-lg sm:text-xl tracking-wider shadow-xl">
+          ⚡ DEFINITIVO
+        </button>
+        <div class="flex items-center gap-3">
+          <button data-action="special" class="touch-btn w-16 h-16 sm:w-18 sm:h-18 rounded-full border-cyan-400 text-cyan-300 font-bold text-xs flex flex-col items-center justify-center shadow-xl">
+            <span class="text-xl">✨</span>
+            <span>ESP</span>
+          </button>
+          <button data-action="attack" class="touch-btn w-20 h-20 sm:w-22 sm:h-22 rounded-full border-red-400 bg-red-950/85 text-yellow-300 font-bold text-xs flex flex-col items-center justify-center shadow-xl">
+            <span class="text-2xl">⚔️</span>
+            <span>ATACAR</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE CONFIGURACIÓN: MODO VILLANO + 1P/2P + 15 HÉROES -->
+  <div id="selectScreen" class="absolute inset-0 z-20 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-md">
+    <div class="arcade-panel w-full max-w-7xl max-h-[95vh] rounded-2xl p-3 sm:p-5 flex flex-col gap-3.5 overflow-y-auto shadow-2xl">
+
+      <!-- ENCABEZADO SUPERIOR: TÍTULO + DIFICULTAD + MODO 1P/2P -->
+      <div class="flex flex-col md:flex-row items-center justify-between gap-3 pb-3 border-b border-slate-800/90">
+        <div class="text-center md:text-left">
+          <h1 class="font-comic text-2xl sm:text-4xl text-yellow-400 tracking-wider drop-shadow-[0_2px_10px_rgba(250,204,21,0.35)]">
+            MARVEL MULTIVERSE: APOCALIPSIS
+          </h1>
+          <p class="text-xs text-slate-400 font-medium">Elige tu escenario de batalla, dificultad y escuadrón de héroes</p>
+        </div>
+
+        <!-- SELECTOR 1P VS 2P Y DIFICULTAD -->
+        <div class="flex flex-wrap items-center justify-center gap-2.5">
+          <div class="flex rounded-xl bg-slate-900/95 p-1 border border-slate-700/80 shadow-inner">
+            <button id="btnDiffNormal" class="diff-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition" data-diff="normal">
+              Normal
+            </button>
+            <button id="btnDiffHeroic" class="diff-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 text-white shadow cursor-pointer transition" data-diff="heroic">
+              🔥 Heroico
+            </button>
+            <button id="btnDiffNightmare" class="diff-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition" data-diff="nightmare">
+              💀 Pesadilla
+            </button>
+          </div>
+          <div class="flex rounded-xl bg-slate-900/95 p-1 border border-slate-700/80 shadow-inner">
+            <button id="btnMode1P" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow cursor-pointer transition">
+              👤 1 JUGADOR
+            </button>
+            <button id="btnMode2P" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition">
+              👥 2 JUGADORES (CO-OP)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASO 1: ELEGIR MODO DE VILLANO (4 VILLANOS CON SU ESCENARIO EXCLUSIVO) -->
+      <div>
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-amber-400 uppercase tracking-wider flex items-center gap-1.5">
+            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[11px]">1</span>
+            Elige el Jefe y Escenario de Batalla
+          </span>
+        </div>
+        <div id="villainGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <!-- Generado por JS -->
+        </div>
+      </div>
+
+      <!-- PASO 2: SELECCIÓN DE HÉROES EN 2 COLUMNAS AMPLIAS (ROSTER IZQUIERDA + FICHA DETALLADA DERECHA) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- COLUMNA IZQUIERDA: FILTROS + CUADRÍCULA DE HÉROES ESPACIADA -->
+        <div class="lg:col-span-7 flex flex-col bg-slate-950/75 border border-slate-800/90 rounded-2xl p-3 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-bold text-sky-400 uppercase tracking-wider flex items-center gap-1.5">
+              <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-500/20 border border-sky-400/60 text-sky-300 text-[11px]">2</span>
+              Selecciona tu Héroe
+            </span>
+
+            <div class="flex flex-wrap items-center gap-1.5" id="teamFilterTabs">
+              <button data-team="ALL" class="team-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-yellow-500 text-slate-950 cursor-pointer transition">Todos (15)</button>
+              <button data-team="X-MEN" class="team-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer transition">X-Men (6)</button>
+              <button data-team="AVENGERS" class="team-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer transition">Avengers (5)</button>
+              <button data-team="F4" class="team-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer transition">4 Fantásticos (4)</button>
+            </div>
+          </div>
+
+          <div id="coopSelectorBanner" class="hidden mb-3 p-2 rounded-xl bg-slate-900/90 border border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+            <span class="text-slate-300">Asignando jugador activo:</span>
+            <div class="flex items-center gap-2">
+              <button id="btnSelectTargetP1" class="px-3 py-1 rounded-lg bg-sky-600 text-white border border-sky-300 cursor-pointer transition">
+                P1: <span id="badgeP1Name">Cyclops</span>
+              </button>
+              <button id="btnSelectTargetP2" class="px-3 py-1 rounded-lg bg-slate-800 text-rose-300 border border-rose-500/50 cursor-pointer transition">
+                P2: <span id="badgeP2Name">Wolverine</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- GRID DE HÉROES CON SEPARACIÓN AMPLIA -->
+          <div id="heroGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5 sm:gap-3 max-h-[36vh] overflow-y-auto pr-1.5 py-1">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+
+        <!-- COLUMNA DERECHA: VISTA PREVIA GRANDE + PODERES + CONTROLES + BOTÓN JUGAR -->
+        <div class="lg:col-span-5 flex flex-col justify-between bg-slate-950/90 border border-slate-700/85 rounded-2xl p-3.5 sm:p-4 gap-3">
+          <div>
+            <!-- CABECERA DEL HÉROE SELECCIONADO CON RETRATO GRANDE -->
+            <div class="flex items-center gap-3.5 bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 mb-3">
+              <canvas id="detailHeroPreview" width="110" height="110" class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl bg-slate-950 border-2 border-yellow-500/40 shrink-0 shadow-lg"></canvas>
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                  <span id="detailTeamTag" class="px-2 py-0.5 rounded-md bg-yellow-500/20 border border-yellow-500/50 text-yellow-300 text-[10px] font-bold uppercase">X-MEN</span>
+                  <span id="detailHeroStats" class="px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-[10px] font-bold">HP: 120 • VEL: 265</span>
+                </div>
+                <h2 id="detailHeroName" class="font-comic text-2xl sm:text-3xl text-yellow-400 tracking-wide leading-none mb-1">CYCLOPS</h2>
+                <div id="detailHeroRole" class="text-xs text-slate-300 font-semibold">Artillero Óptico</div>
+              </div>
+            </div>
+
+            <p id="detailHeroDesc" class="text-xs text-slate-300 leading-relaxed mb-3 bg-slate-900/50 rounded-lg p-2 border border-slate-800/80">
+              Líder táctico de los X-Men con visor de cuarzo rubí.
+            </p>
+
+            <!-- TARJETAS DE LOS 3 PODERES BIEN SEPARADAS -->
+            <div class="space-y-2 text-xs">
+              <div class="bg-slate-900/95 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-yellow-400 font-bold text-[11px]">⚔️ ATAQUE BÁSICO</div>
+                  <div id="detailAttackDesc" class="text-slate-200 text-xs">Ráfaga Óptica Rubí</div>
+                </div>
+                <span class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[10px] font-bold text-yellow-300 shrink-0">Tecla Z</span>
+              </div>
+              <div class="bg-slate-900/95 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-cyan-400 font-bold text-[11px]">✨ PODER ESPECIAL</div>
+                  <div id="detailSpecialDesc" class="text-slate-200 text-xs">Rayo Óptico Perforante</div>
+                </div>
+                <span class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[10px] font-bold text-cyan-300 shrink-0">Tecla X</span>
+              </div>
+              <div class="bg-slate-900/95 border border-slate-700/80 rounded-xl p-2 flex items-center justify-between gap-2">
+                <div>
+                  <div class="text-amber-400 font-bold text-[11px]">⚡ HABILIDAD DEFINITIVA</div>
+                  <div id="detailUltDesc" class="text-slate-200 text-xs">Mega Haz Óptico Gigante</div>
+                </div>
+                <span class="px-2 py-1 rounded bg-slate-800 border border-slate-600 text-[10px] font-bold text-amber-300 shrink-0">Tecla C / Esp</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800/90 space-y-2.5">
+            <div id="controlsSummaryBox" class="text-[11px] text-slate-300 bg-slate-900/80 rounded-lg p-2.5 border border-slate-800 space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-bold text-yellow-300">🎮 Controles Configurados:</span>
+                <button id="btnInlineOpenControls" class="px-2 py-0.5 rounded bg-sky-600/30 border border-sky-400/60 text-sky-200 hover:bg-sky-600/50 text-[10px] font-bold cursor-pointer transition">
+                  ⚙️ Personalizar Teclas P1 / P2
+                </button>
+              </div>
+              <div id="selectP1KeySummary"><strong class="text-sky-400">Jugador 1:</strong> Mover <b>W A S D</b> • Poderes <b>Z, X, C</b></div>
+              <div id="controlsSummaryP2" class="hidden"><strong class="text-rose-400">Jugador 2:</strong> Mover <b>Flechas</b> • Poderes <b>N, M, Enter</b></div>
+            </div>
+
+            <button id="btnStartGame" class="btn-arcade w-full py-3 rounded-xl font-comic text-2xl sm:text-3xl tracking-wider cursor-pointer">
+              ⚔️ ¡COMENZAR MODO DOCTOR DOOM!
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL MENÚ INTERACTIVO DE CONTROLES (P1 + P2 + REMAPEO + TÁCTIL) -->
+  <div id="controlsModal" class="hidden absolute inset-0 z-40 flex items-center justify-center p-3 sm:p-5 bg-black/85 backdrop-blur-md">
+    <div class="arcade-panel w-full max-w-4xl max-h-[92vh] rounded-2xl p-4 sm:p-6 flex flex-col gap-4 overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div>
+          <h2 class="font-comic text-2xl sm:text-4xl text-yellow-400 tracking-wide">🎮 MENÚ DE CONTROLES (1P Y 2P CO-OP)</h2>
+          <p class="text-xs text-slate-300">Haz clic en cualquier botón de tecla para cambiarla a tu gusto y evitar conflictos en el teclado.</p>
+        </div>
+        <button id="btnCloseControls" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer">
+          ✖ Cerrar
+        </button>
+      </div>
+
+      <!-- PRESETS RÁPIDOS PARA JUGAR CON UN AMIGO EN EL MISMO TECLADO -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <span class="text-xs font-bold text-amber-300">⚡ Perfiles Rápidos para 2 Amigos en 1 Teclado:</span>
+        <div class="flex flex-wrap gap-2">
+          <button id="btnPresetSplitKeyboard" class="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold cursor-pointer transition">
+            ⌨️ Teclado Dividido (P1: WASD+FGH / P2: Flechas+NMP)
+          </button>
+          <button id="btnPresetDefault" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-bold cursor-pointer transition">
+            🔄 Restaurar por Defecto
+          </button>
+        </div>
+      </div>
+
+      <!-- COLUMNAS DE REMAPEO P1 Y P2 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- CONFIGURACIÓN JUGADOR 1 -->
+        <div class="bg-slate-950/90 border-2 border-sky-500/60 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="font-comic text-xl text-sky-400">👤 JUGADOR 1 (P1)</span>
+            <span class="text-[11px] text-slate-400">Lado Izquierdo del Teclado</span>
+          </div>
+          <div id="p1KeybindList" class="space-y-1.5 text-xs">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+
+        <!-- CONFIGURACIÓN JUGADOR 2 -->
+        <div class="bg-slate-950/90 border-2 border-rose-500/60 rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <span class="font-comic text-xl text-rose-400">👥 JUGADOR 2 (P2 - AMIGO)</span>
+            <span class="text-[11px] text-slate-400">Lado Derecho / NumPad</span>
+          </div>
+          <div id="p2KeybindList" class="space-y-1.5 text-xs">
+            <!-- Generado por JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- OPCIONES DE PANTALLA TÁCTIL Y CONSEJOS -->
+      <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+        <div class="space-y-1 text-slate-300">
+          <div class="font-bold text-yellow-300">💡 Consejo para jugar juntos:</div>
+          <div>Si juegan en <b>celular o tablet</b>, activa los botones táctiles dobles para que ambos puedan moverse y atacar en la pantalla.</div>
+        </div>
+        <button id="btnToggleForceTouch" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shrink-0 cursor-pointer transition">
+          📱 Controles Táctiles: Auto
+        </button>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btnSaveControls" class="btn-arcade px-6 py-2 rounded-xl font-comic text-xl tracking-wider cursor-pointer">
+          ✅ GUARDAR Y VOLVER
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANTALLA DE RESULTADO (VICTORIA / DERROTA) -->
+  <div id="endScreen" class="hidden absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="arcade-panel max-w-lg w-full rounded-2xl p-6 text-center">
+      <div id="endBadge" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-2">
+        RESULTADO
+      </div>
+      <h2 id="endTitle" class="font-comic text-4xl sm:text-5xl text-yellow-400 mb-2">¡VICTORIA!</h2>
+      <p id="endSubtitle" class="text-sm sm:text-base text-slate-300 mb-5">
+        Has completado el modo.
+      </p>
+      <div class="bg-slate-900/90 border border-slate-700 rounded-xl p-3 mb-5 flex justify-around text-xs sm:text-sm">
+        <div>
+          <div class="text-slate-400">Héroe(s)</div>
+          <div id="endHeroUsed" class="font-bold text-yellow-300">Cyclops</div>
+        </div>
+        <div>
+          <div class="text-slate-400">Daño Total</div>
+          <div id="endDamageDealt" class="font-bold text-cyan-300">0</div>
+        </div>
+        <div>
+          <div class="text-slate-400">Tiempo</div>
+          <div id="endTimeElapsed" class="font-bold text-emerald-300">00:00</div>
+        </div>
+      </div>
+      <div class="flex flex-col sm:flex-row gap-3">
+        <button id="btnNextOrRetry" class="btn-arcade flex-1 py-2.5 rounded-xl font-comic text-2xl tracking-wider cursor-pointer">
+          🔄 JUGAR DE NUEVO
+        </button>
+        <button id="btnBackToSelect" class="btn-secondary flex-1 py-2.5 rounded-xl font-comic text-2xl tracking-wider cursor-pointer">
+          👑 ELEGIR OTRO VILLANO / HÉROE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MARVEL MULTIVERSE: APOCALIPSIS DEFINITIVO
+     * - 4 Modos de Villano seleccionables libremente (Doom, Ultrón, Thanos, Galactus)
+     * - 15 Héroes dibujados con anatomía heroica, capas dinámicas y sombreado
+     * - 3 Poderes auténticos e individualizados por personaje
+     * - Modo 1 Jugador y 2 Jugadores Cooperativo Local
+     * - Optimizado para controles táctiles en celular (Joystick analógico 360°)
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. SISTEMA DE AUDIO SINTETIZADO (WEB AUDIO API)
+    // --------------------------------------------------------------------------
+    class SoundSystem {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+        this.bgmInterval = null;
+        this.bgmStep = 0;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        if (this.muted) this.stopMusic();
+        else if (game && game.state === 'playing') this.startMusic(game.selectedVillainIndex);
+        return this.muted;
+      }
+
+      playTone(freq, type, duration, vol = 0.14, slideTo = null) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playNoise(duration, vol = 0.18, filterFreq = 900) {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * duration;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = filterFreq;
+        const gain = this.ctx.createGain();
+        const now = this.ctx.currentTime;
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      }
+
+      sfxLaser() { this.playTone(880, 'sawtooth', 0.14, 0.11, 210); }
+      sfxMegaBeam() { this.playTone(260, 'sawtooth', 0.72, 0.18, 75); this.playNoise(0.65, 0.16, 1300); }
+      sfxSlash() { this.playNoise(0.1, 0.16, 2700); this.playTone(540, 'triangle', 0.08, 0.11, 170); }
+      sfxGun() { this.playNoise(0.07, 0.18, 1950); this.playTone(250, 'square', 0.06, 0.09, 65); }
+      sfxCard() { this.playTone(1260, 'sine', 0.08, 0.11, 680); }
+      sfxWeb() { this.playTone(980, 'triangle', 0.13, 0.12, 420); this.playNoise(0.08, 0.1, 3000); }
+      sfxThunder() { this.playNoise(0.45, 0.26, 650); this.playTone(190, 'sawtooth', 0.35, 0.18, 45); }
+      sfxShield() { this.playTone(720, 'sine', 0.14, 0.14, 1180); }
+      sfxFire() { this.playNoise(0.24, 0.16, 700); this.playTone(220, 'sawtooth', 0.2, 0.09, 120); }
+      sfxExplosion() { this.playNoise(0.42, 0.25, 450); this.playTone(125, 'sawtooth', 0.36, 0.2, 30); }
+      sfxTeleport() { this.playTone(340, 'sine', 0.17, 0.15, 1120); }
+      sfxMagnet() { this.playTone(175, 'triangle', 0.26, 0.15, 430); }
+      sfxHit() { this.playTone(145, 'square', 0.08, 0.1, 55); }
+      sfxPowerup() {
+        this.playTone(440, 'sine', 0.12, 0.13, 660);
+        setTimeout(() => this.playTone(660, 'sine', 0.18, 0.13, 880), 90);
+      }
+
+      startMusic(villainIdx = 0) {
+        if (this.muted || this.bgmInterval) return;
+        this.init();
+        const riffs = [
+          [110, 110, 130.8, 146.8, 110, 110, 164.8, 146.8], // Doom - Latveria
+          [98, 116.5, 130.8, 98, 146.8, 130.8, 116.5, 98],  // Ultrón - Sokovia
+          [82.4, 82.4, 98, 110, 123.5, 110, 98, 73.4],      // Thanos - Titán
+          [65.4, 98, 130.8, 146.8, 65.4, 98, 164.8, 130.8]  // Galactus - Cosmos
+        ];
+        const notes = riffs[villainIdx % riffs.length];
+        this.bgmStep = 0;
+        this.bgmInterval = setInterval(() => {
+          if (this.muted || !game || game.state !== 'playing') return;
+          const note = notes[this.bgmStep % notes.length];
+          this.playTone(note, 'triangle', 0.21, 0.05, note * 0.98);
+          if (this.bgmStep % 4 === 0) this.playNoise(0.05, 0.025, 650);
+          this.bgmStep++;
+        }, 235);
+      }
+
+      stopMusic() {
+        if (this.bgmInterval) {
+          clearInterval(this.bgmInterval);
+          this.bgmInterval = null;
+        }
+      }
+    }
+
+    const sound = new SoundSystem();
+
+    // --------------------------------------------------------------------------
+    // 2. LOS 15 HÉROES DETALLADOS CON SUS 3 PODERES AUTÉNTICOS
+    // --------------------------------------------------------------------------
+    const HEROES = [
+      // === X-MEN ===
+      {
+        id: 'cyclops',
+        team: 'X-MEN',
+        name: 'CYCLOPS',
+        role: 'Artillero Óptico',
+        color: '#ef4444',
+        secondaryColor: '#facc15',
+        suitColor: '#1e3a8a',
+        hp: 120,
+        speed: 265,
+        attackCooldown: 0.23,
+        specialCooldown: 2.2,
+        desc: 'Traje azul marino con arnés en X amarillo, guantes/botas doradas y visor de cuarzo rubí luminoso.',
+        attackDesc: 'Ráfaga Óptica Rubí rápida',
+        specialDesc: 'Rayo Óptico Continuo perforante',
+        ultDesc: 'Mega Haz Óptico Gigante (Sin visor)'
+      },
+      {
+        id: 'wolverine',
+        team: 'X-MEN',
+        name: 'WOLVERINE',
+        role: 'Berserker Adamantium',
+        color: '#facc15',
+        secondaryColor: '#e2e8f0',
+        suitColor: '#eab308',
+        hp: 155,
+        speed: 300,
+        attackCooldown: 0.19,
+        specialCooldown: 2.0,
+        desc: 'Traje amarillo/azul con rayas de tigre negras, máscara con aletas puntiagudas y 6 garras de adamantium.',
+        attackDesc: 'Combo de zarpazos metálicos',
+        specialDesc: 'Embestida Feroz giratoria',
+        ultDesc: 'Furia Berserker (+HP y velocidad)'
+      },
+      {
+        id: 'gambito',
+        team: 'X-MEN',
+        name: 'GAMBITO',
+        role: 'Maestro Cinético',
+        color: '#e879f9',
+        secondaryColor: '#a855f7',
+        suitColor: '#78350f',
+        hp: 125,
+        speed: 285,
+        attackCooldown: 0.22,
+        specialCooldown: 2.1,
+        desc: 'Gabardina marrón ondeante, armadura pectoral magenta, capucha negra, ojos rojos y bastón Bo metálico.',
+        attackDesc: 'Cartas cinéticas explosivas',
+        specialDesc: 'Barrido con Bastón Bo',
+        ultDesc: 'Lluvia de 52 Cartas Explosivas'
+      },
+      {
+        id: 'deadpool',
+        team: 'X-MEN',
+        name: 'DEADPOOL',
+        role: 'Mercenario Bocazas',
+        color: '#ef4444',
+        secondaryColor: '#18181b',
+        suitColor: '#dc2626',
+        hp: 140,
+        speed: 290,
+        attackCooldown: 0.20,
+        specialCooldown: 2.2,
+        desc: 'Traje rojo/negro táctico, ojos blancos expresivos, dos katanas en la espalda y cinturón con hebilla DP.',
+        attackDesc: 'Cortes dobles de Katana',
+        specialDesc: 'Ráfaga de pistolas dobles',
+        ultDesc: 'Lluvia de Chimichangas (+HP)'
+      },
+      {
+        id: 'magneto',
+        team: 'X-MEN',
+        name: 'MAGNETO',
+        role: 'Amo del Magnetismo',
+        color: '#c084fc',
+        secondaryColor: '#ef4444',
+        suitColor: '#991b1b',
+        hp: 130,
+        speed: 270,
+        attackCooldown: 0.25,
+        specialCooldown: 2.8,
+        desc: 'Traje carmesí con capa púrpura majestuosa, casco rojo/púrpura y esferas metálicas orbitando.',
+        attackDesc: 'Vigas y chatarra magnetizada',
+        specialDesc: 'Escudo Electromagnético reflector',
+        ultDesc: 'Tormenta Magnética de metal'
+      },
+      {
+        id: 'nightcrawler',
+        team: 'X-MEN',
+        name: 'NIGHTCRAWLER',
+        role: 'Teletransportador',
+        color: '#a855f7',
+        secondaryColor: '#ef4444',
+        suitColor: '#1e1b4b',
+        hp: 115,
+        speed: 335,
+        attackCooldown: 0.18,
+        specialCooldown: 1.5,
+        desc: 'Piel azul índigo, traje negro/rojo en V, ojos amarillos, orejas puntiagudas y cola prensil animada.',
+        attackDesc: 'Estocadas rápidas de sable',
+        specialDesc: '¡BAMF! Teletransporte tras enemigo',
+        ultDesc: 'Asalto Multi-BAMF (5 golpes)'
+      },
+
+      // === AVENGERS ===
+      {
+        id: 'capitan',
+        team: 'AVENGERS',
+        name: 'CAP. AMÉRICA',
+        role: 'Primer Vengador',
+        color: '#3b82f6',
+        secondaryColor: '#ef4444',
+        suitColor: '#1d4ed8',
+        hp: 150,
+        speed: 285,
+        attackCooldown: 0.22,
+        specialCooldown: 2.2,
+        desc: 'Traje táctico con estrella blanca, franjas rojas/blancas, casco con "A" y escudo circular de Vibranium.',
+        attackDesc: 'Golpes de combate + escudo',
+        specialDesc: 'Lanzamiento Escudo Rebotante',
+        ultDesc: 'Embate Patriótico de Vibranium'
+      },
+      {
+        id: 'ironman',
+        team: 'AVENGERS',
+        name: 'IRON MAN',
+        role: 'Armadura Mark LXXXV',
+        color: '#facc15',
+        secondaryColor: '#38bdf8',
+        suitColor: '#b91c1c',
+        hp: 135,
+        speed: 295,
+        attackCooldown: 0.21,
+        specialCooldown: 2.4,
+        desc: 'Armadura roja y dorada metálica con reflejos, reactor Arc celeste brillante y propulsores en botas.',
+        attackDesc: 'Disparos repulsores desde palmas',
+        specialDesc: 'Salva de Micro-Misiles guiados',
+        ultDesc: 'Unirayo del Reactor Arc'
+      },
+      {
+        id: 'thor',
+        team: 'AVENGERS',
+        name: 'THOR',
+        role: 'Dios del Trueno',
+        color: '#38bdf8',
+        secondaryColor: '#ef4444',
+        suitColor: '#1e293b',
+        hp: 160,
+        speed: 275,
+        attackCooldown: 0.24,
+        specialCooldown: 2.4,
+        desc: 'Armadura asgardiana negra con discos plateados, capa roja larga, cabello rubio y martillo Mjolnir.',
+        attackDesc: 'Golpes pesados con Mjolnir',
+        specialDesc: 'Lanzamiento de Mjolnir giratorio',
+        ultDesc: 'Ira del Dios del Trueno (Rayos)'
+      },
+      {
+        id: 'spiderman',
+        team: 'AVENGERS',
+        name: 'SPIDER-MAN',
+        role: 'Trepamuros (Raimi)',
+        color: '#ef4444',
+        secondaryColor: '#cbd5e1',
+        suitColor: '#dc2626',
+        hp: 130,
+        speed: 330,
+        attackCooldown: 0.20,
+        specialCooldown: 2.1,
+        desc: 'Traje clásico rojo y azul con telarañas dibujadas, araña plateada en pecho y ojos afilados Sam Raimi.',
+        attackDesc: 'Combo + Telaraña orgánica',
+        specialDesc: 'Red de Telaraña (atrae/frena)',
+        ultDesc: 'Balanceo + Patada Meteoro'
+      },
+      {
+        id: 'loki',
+        team: 'AVENGERS',
+        name: 'LOKI',
+        role: 'Dios del Engaño',
+        color: '#22c55e',
+        secondaryColor: '#facc15',
+        suitColor: '#15803d',
+        hp: 125,
+        speed: 290,
+        attackCooldown: 0.23,
+        specialCooldown: 2.8,
+        desc: 'Túnica asgardiana verde/negra/dorada, casco con dos grandes cuernos curvos y cetro Chitauri.',
+        attackDesc: 'Rayos del Cetro Chitauri',
+        specialDesc: 'Ilusión: 2 Clones espectrales',
+        ultDesc: 'Magia de Asgard + Hielo'
+      },
+
+      // === LOS 4 FANTÁSTICOS ===
+      {
+        id: 'mrfantastic',
+        team: 'F4',
+        name: 'MR. FANTASTIC',
+        role: 'Genio Elástico',
+        color: '#38bdf8',
+        secondaryColor: '#ffffff',
+        suitColor: '#0284c7',
+        hp: 135,
+        speed: 275,
+        attackCooldown: 0.22,
+        specialCooldown: 2.2,
+        desc: 'Traje azul con cuello blanco y emblema "4", sienes canosas y brazos elásticos que se estiran.',
+        attackDesc: 'Puñetazos elásticos largos',
+        specialDesc: 'Barrido de brazos gigantes',
+        ultDesc: 'Impacto Martillo Elástico'
+      },
+      {
+        id: 'invisiblewoman',
+        team: 'F4',
+        name: 'MUJER INVISIBLE',
+        role: 'Campos de Fuerza',
+        color: '#7dd3fc',
+        secondaryColor: '#e0f2fe',
+        suitColor: '#0284c7',
+        hp: 125,
+        speed: 285,
+        attackCooldown: 0.22,
+        specialCooldown: 2.5,
+        desc: 'Traje azul con emblema "4", cabello rubio largo, aura translúcida celeste y domos psiónicos.',
+        attackDesc: 'Proyectiles psiónicos celestes',
+        specialDesc: 'Domo de Fuerza protector',
+        ultDesc: 'Explosión Expansiva Psiónica'
+      },
+      {
+        id: 'humantorch',
+        team: 'F4',
+        name: 'ANTORCHA HUMANA',
+        role: '¡Llamas a Mí!',
+        color: '#f97316',
+        secondaryColor: '#fef08a',
+        suitColor: '#ea580c',
+        hp: 125,
+        speed: 315,
+        attackCooldown: 0.20,
+        specialCooldown: 2.2,
+        desc: 'Cuerpo envuelto en llamas animadas amarillo/naranja/rojo, estela de fuego y emblema "4" incandescente.',
+        attackDesc: 'Bolas de fuego rápidas',
+        specialDesc: 'Lanzallamas continuo ígneo',
+        ultDesc: '¡Llamas a mí! Supernova'
+      },
+      {
+        id: 'thing',
+        team: 'F4',
+        name: 'LA MOLE',
+        role: '¡Es Hora de Pelear!',
+        color: '#fb923c',
+        secondaryColor: '#1d4ed8',
+        suitColor: '#ea580c',
+        hp: 190,
+        speed: 245,
+        attackCooldown: 0.26,
+        specialCooldown: 2.5,
+        desc: 'Cuerpo enorme de placas rocosas naranjas con grietas oscuras, cejas rocosas y pantalones azules F4.',
+        attackDesc: 'Puñetazos sísmicos pesados',
+        specialDesc: 'Carga imparable de roca',
+        ultDesc: '¡Es hora de pelear! Terremoto'
+      }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 3. LOS 4 MODOS DE VILLANO EXCLUSIVOS (DOCTOR DOOM, ULTRÓN, THANOS, GALACTUS)
+    // --------------------------------------------------------------------------
+    const DIFFICULTIES = {
+      normal: { label: 'Normal', hpMult: 1.0, dmgMult: 0.85, spdMult: 0.9, cdMult: 1.15 },
+      heroic: { label: 'Heroico', hpMult: 1.45, dmgMult: 1.15, spdMult: 1.12, cdMult: 0.85 },
+      nightmare: { label: 'Pesadilla', hpMult: 2.0, dmgMult: 1.45, spdMult: 1.28, cdMult: 0.68 }
+    };
+
+    const VILLAINS = [
+      {
+        id: 'doom',
+        index: 0,
+        modeTitle: 'MODO DOCTOR DOOM',
+        bossName: 'DOCTOR DOOM',
+        stageName: 'Latveria Apocalíptica',
+        difficulty: '★★★☆☆',
+        desc: 'Armadura de acero con remaches, círculos rúnicos explosivos, teletransporte con post-imagen y escudo místico reflector.',
+        skyColors: ['#0f0714', '#2e1025', '#581c2c', '#14532d'],
+        groundColors: ['#1e1b26', '#131019', '#08060c'],
+        accentColor: '#22c55e',
+        minionName: 'Doombot Élites',
+        minionColor: '#16a34a',
+        minionHp: 135,
+        bossHp: 1650,
+        bossColor: '#22c55e'
+      },
+      {
+        id: 'ultron',
+        index: 1,
+        modeTitle: 'MODO ULTRÓN',
+        bossName: 'ULTRÓN PRIME',
+        stageName: 'Núcleo de Sokovia',
+        difficulty: '★★★★☆',
+        desc: 'Vibranium cromado articulado, núcleo carmesí, barrido láser orbital, misiles guiados, pulso EMP y drones centinelas.',
+        skyColors: ['#090d16', '#1e293b', '#450a0a', '#7f1d1d'],
+        groundColors: ['#1e293b', '#0f172a', '#020617'],
+        accentColor: '#ef4444',
+        minionName: 'Centinela de Ultrón',
+        minionColor: '#ef4444',
+        minionHp: 155,
+        bossHp: 1950,
+        bossColor: '#ef4444'
+      },
+      {
+        id: 'thanos',
+        index: 2,
+        modeTitle: 'MODO THANOS',
+        bossName: 'THANOS',
+        stageName: 'Ruinas de Titán',
+        difficulty: '★★★★★',
+        desc: 'Casco destructible en Fase 2, espada doble y las 6 Gemas del Infinito (Poder, Espacio, Realidad y ralentización del Tiempo).',
+        skyColors: ['#1c0a2e', '#4c1d95', '#9a3412', '#ea580c'],
+        groundColors: ['#2c1c24', '#1b1016', '#0b0609'],
+        accentColor: '#facc15',
+        minionName: 'Guardia Negra Chitauri',
+        minionColor: '#a855f7',
+        minionHp: 175,
+        bossHp: 2300,
+        bossColor: '#a855f7'
+      },
+      {
+        id: 'galactus',
+        index: 3,
+        modeTitle: 'MODO GALACTUS',
+        bossName: 'GALACTUS',
+        stageName: 'Borde del Cosmos',
+        difficulty: '☠️ CÓSMICO',
+        desc: 'Entidad cósmica colosal con manos flotantes independientes, agujeros negros gravitacionales, barridos oculares y asteroides.',
+        skyColors: ['#020617', '#1e1b4b', '#4c1d95', '#86198f'],
+        groundColors: ['#17153b', '#0e0d24', '#05040c'],
+        accentColor: '#e879f9',
+        minionName: 'Heraldo Cósmico',
+        minionColor: '#38bdf8',
+        minionHp: 195,
+        bossHp: 2850,
+        bossColor: '#d946ef'
+      }
+    ];
+
+    const DEADPOOL_QUOTES = [
+      '¡Chimichangas para todos!',
+      '¡Directo en la cuarta pared!',
+      '¡Hola, jugador que lee esto!',
+      '¡Kaboom, baby!',
+      '¡¿Alguien pidió un mercenario?!'
+    ];
+
+    // --------------------------------------------------------------------------
+    // 4. MOTOR PRINCIPAL DEL JUEGO
+    // --------------------------------------------------------------------------
+    class Game {
+      constructor() {
+        this.canvas = document.getElementById('gameCanvas');
+        this.ctx = this.canvas.getContext('2d');
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+
+        this.state = 'select'; // 'select', 'playing', 'victory', 'defeat'
+        this.difficultyKey = 'heroic';
+        this.isCoop = false;
+        this.selectingForPlayer = 1;
+        this.selectedP1Id = 'cyclops';
+        this.selectedP2Id = 'wolverine';
+        this.activeTeamFilter = 'ALL';
+        this.selectedVillainIndex = 0; // 0: Doom, 1: Ultrón, 2: Thanos, 3: Galactus
+
+        this.players = [];
+        this.allies = [];
+        this.enemies = [];
+        this.projectiles = [];
+        this.particles = [];
+        this.floatingTexts = [];
+        this.beams = [];
+        this.hazards = [];
+        this.blackHoles = [];
+        this.afterimages = [];
+        this.shockwaves = [];
+
+        this.wave = 1;
+        this.boss = null;
+        this.totalDamageDealt = 0;
+        this.elapsedTime = 0;
+        this.shakeTime = 0;
+        this.shakeIntensity = 0;
+
+        this.keys = {};
+        this.touchVec = { x: 0, y: 0 };
+        this.touchP2Vec = { x: 0, y: 0 };
+        this.joystickTouchId = null;
+        this.forceTouchMode = 'auto'; // 'auto', 'on', 'off'
+        this.listeningForKeybind = null; // { player: 1|2, action: string }
+
+        this.keybinds = {
+          p1: {
+            up: 'KeyW',
+            down: 'KeyS',
+            left: 'KeyA',
+            right: 'KeyD',
+            attack: 'KeyZ',
+            special: 'KeyX',
+            ultimate: 'KeyC'
+          },
+          p2: {
+            up: 'ArrowUp',
+            down: 'ArrowDown',
+            left: 'ArrowLeft',
+            right: 'ArrowRight',
+            attack: 'KeyN',
+            special: 'KeyM',
+            ultimate: 'Enter'
+          }
+        };
+
+        this.ashParticles = [];
+        this.bgStructures = [];
+        this.lastTime = 0;
+
+        this.resize();
+        this.generateEnvironment(0);
+        this.setupUI();
+        this.setupInputs();
+
+        window.addEventListener('resize', () => this.resize());
+        requestAnimationFrame((t) => this.loop(t));
+      }
+
+      resize() {
+        this.width = window.innerWidth;
+        this.height = window.innerHeight;
+        this.canvas.width = this.width;
+        this.canvas.height = this.height;
+        const isTouchOrSmall = this.width < 1024 || ('ontouchstart' in window);
+        this.groundMinY = Math.max(185, this.height * 0.46);
+        this.groundMaxY = this.height - (isTouchOrSmall ? 155 : 42);
+      }
+
+      generateEnvironment(villainIdx = 0) {
+        this.bgStructures = [];
+        const structCount = Math.max(8, Math.ceil(this.width / 130));
+        for (let i = 0; i < structCount; i++) {
+          const w = 70 + Math.random() * 85;
+          const h = 75 + Math.random() * 145;
+          const windows = [];
+          for (let wy = 18; wy < h - 25; wy += 22) {
+            for (let wx = 12; wx < w - 16; wx += 18) {
+              if (Math.random() > 0.35) {
+                windows.push({ wx, wy, lit: Math.random() > 0.45 });
+              }
+            }
+          }
+          this.bgStructures.push({
+            x: i * (this.width / (structCount - 1)) - 20 + (Math.random() - 0.5) * 30,
+            w,
+            h,
+            jagged: [
+              Math.random() * 22,
+              Math.random() * 28,
+              Math.random() * 24,
+              Math.random() * 20
+            ],
+            windows
+          });
+        }
+
+        this.ashParticles = [];
+        for (let i = 0; i < 45; i++) {
+          this.ashParticles.push({
+            x: Math.random() * this.width,
+            y: Math.random() * this.height,
+            vx: -18 - Math.random() * 32,
+            vy: (villainIdx === 3 ? -12 : 18) + (Math.random() - 0.5) * 20,
+            size: 2 + Math.random() * 3
+          });
+        }
+      }
+
+      isMobileOrTouch() {
+        if (this.forceTouchMode === 'on') return true;
+        if (this.forceTouchMode === 'off') return false;
+        return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || this.width < 900;
+      }
+
+      formatKeyCode(code) {
+        if (!code) return '---';
+        if (code.startsWith('Key')) return code.slice(3);
+        if (code.startsWith('Digit')) return code.slice(5);
+        if (code.startsWith('Numpad')) return 'Num ' + code.slice(6);
+        const map = {
+          ArrowUp: '↑ Flecha Arriba',
+          ArrowDown: '↓ Flecha Abajo',
+          ArrowLeft: '← Flecha Izq',
+          ArrowRight: '→ Flecha Der',
+          Space: 'Espacio',
+          Enter: 'Enter',
+          ShiftLeft: 'Shift Izq',
+          ShiftRight: 'Shift Der',
+          ControlLeft: 'Ctrl Izq',
+          ControlRight: 'Ctrl Der',
+          Comma: ',',
+          Period: '.',
+          Slash: '/',
+          Semicolon: ';',
+          Quote: "'"
+        };
+        return map[code] || code;
+      }
+
+      openControlsModal() {
+        sound.sfxCard();
+        this.listeningForKeybind = null;
+        document.getElementById('controlsModal').classList.remove('hidden');
+        this.renderKeybindLists();
+      }
+
+      closeControlsModal() {
+        sound.sfxCard();
+        this.listeningForKeybind = null;
+        document.getElementById('controlsModal').classList.add('hidden');
+        this.refreshControlSummaries();
+        if (this.state === 'playing') {
+          this.updateTouchControlsVisibility();
+        }
+      }
+
+      renderKeybindLists() {
+        const actions = [
+          { key: 'up', label: 'Mover Arriba' },
+          { key: 'down', label: 'Mover Abajo' },
+          { key: 'left', label: 'Mover Izquierda' },
+          { key: 'right', label: 'Mover Derecha' },
+          { key: 'attack', label: '⚔️ Ataque Básico' },
+          { key: 'special', label: '✨ Poder Especial' },
+          { key: 'ultimate', label: '⚡ Habilidad Definitiva' }
+        ];
+
+        [1, 2].forEach((playerNum) => {
+          const container = document.getElementById(playerNum === 1 ? 'p1KeybindList' : 'p2KeybindList');
+          const binds = playerNum === 1 ? this.keybinds.p1 : this.keybinds.p2;
+          container.innerHTML = '';
+
+          actions.forEach((act) => {
+            const isListening = this.listeningForKeybind &&
+              this.listeningForKeybind.player === playerNum &&
+              this.listeningForKeybind.action === act.key;
+
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5';
+            row.innerHTML = `<span class="text-slate-200 font-medium">${act.label}</span>`;
+
+            const btn = document.createElement('button');
+            btn.className = isListening
+              ? 'px-2.5 py-1 rounded bg-amber-500 text-slate-950 font-bold animate-pulse cursor-pointer'
+              : 'px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-yellow-300 font-bold cursor-pointer min-w-[92px] text-center';
+            btn.textContent = isListening ? 'Presiona tecla...' : this.formatKeyCode(binds[act.key]);
+
+            btn.addEventListener('click', () => {
+              sound.sfxCard();
+              this.listeningForKeybind = { player: playerNum, action: act.key };
+              this.renderKeybindLists();
+            });
+
+            row.appendChild(btn);
+            container.appendChild(row);
+          });
+        });
+      }
+
+      refreshControlSummaries() {
+        const p1 = this.keybinds.p1;
+        const p2 = this.keybinds.p2;
+        const p1Move = `${this.formatKeyCode(p1.up)}/${this.formatKeyCode(p1.left)}/${this.formatKeyCode(p1.down)}/${this.formatKeyCode(p1.right)}`;
+        const p2Move = `${this.formatKeyCode(p2.up)}/${this.formatKeyCode(p2.left)}/${this.formatKeyCode(p2.down)}/${this.formatKeyCode(p2.right)}`;
+
+        const selP1 = document.getElementById('selectP1KeySummary');
+        if (selP1) {
+          selP1.innerHTML = `<strong class="text-sky-400">Jugador 1:</strong> Mover <b>${p1Move}</b> • Poderes <b>${this.formatKeyCode(p1.attack)}, ${this.formatKeyCode(p1.special)}, ${this.formatKeyCode(p1.ultimate)}</b>`;
+        }
+        const selP2 = document.getElementById('controlsSummaryP2');
+        if (selP2) {
+          selP2.innerHTML = `<strong class="text-rose-400">Jugador 2:</strong> Mover <b>${p2Move}</b> • Poderes <b>${this.formatKeyCode(p2.attack)}, ${this.formatKeyCode(p2.special)}, ${this.formatKeyCode(p2.ultimate)}</b>`;
+        }
+
+        const hudP1 = document.getElementById('hudP1KeySummary');
+        if (hudP1) {
+          hudP1.innerHTML = `<strong class="text-sky-400">P1:</strong> ${p1Move} • Básico: <b>${this.formatKeyCode(p1.attack)}</b> • Esp: <b>${this.formatKeyCode(p1.special)}</b> • Def: <b>${this.formatKeyCode(p1.ultimate)}</b>`;
+        }
+        const hudP2 = document.getElementById('desktopP2Hint');
+        if (hudP2) {
+          hudP2.innerHTML = `<strong>P2:</strong> ${p2Move} • Básico: <b>${this.formatKeyCode(p2.attack)}</b> • Esp: <b>${this.formatKeyCode(p2.special)}</b> • Def: <b>${this.formatKeyCode(p2.ultimate)}</b>`;
+        }
+      }
+
+      updateTouchControlsVisibility() {
+        const tc = document.getElementById('touchControls');
+        const tcP2 = document.getElementById('touchControlsP2');
+        if (this.isMobileOrTouch()) {
+          tc.classList.remove('hidden');
+          if (this.isCoop) tcP2.classList.remove('hidden');
+          else tcP2.classList.add('hidden');
+        } else {
+          tc.classList.add('hidden');
+          tcP2.classList.add('hidden');
+        }
+      }
+
+      setupUI() {
+        // Botón de sonido global
+        const btnSound = document.getElementById('btnToggleSound');
+        btnSound.addEventListener('click', () => {
+          const muted = sound.toggleMute();
+          document.getElementById('soundIcon').textContent = muted ? '🔇' : '🔊';
+          document.getElementById('soundLabel').textContent = muted ? 'Silencio' : 'Audio';
+        });
+
+        // Botones del Menú de Controles P1/P2
+        document.getElementById('btnOpenControls').addEventListener('click', () => this.openControlsModal());
+        document.getElementById('btnInlineOpenControls').addEventListener('click', () => this.openControlsModal());
+        document.getElementById('btnCloseControls').addEventListener('click', () => this.closeControlsModal());
+        document.getElementById('btnSaveControls').addEventListener('click', () => this.closeControlsModal());
+
+        document.getElementById('btnPresetSplitKeyboard').addEventListener('click', () => {
+          sound.sfxPowerup();
+          this.keybinds.p1 = {
+            up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+            attack: 'KeyF', special: 'KeyG', ultimate: 'KeyH'
+          };
+          this.keybinds.p2 = {
+            up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+            attack: 'KeyN', special: 'KeyM', ultimate: 'KeyP'
+          };
+          this.listeningForKeybind = null;
+          this.renderKeybindLists();
+          this.refreshControlSummaries();
+        });
+
+        document.getElementById('btnPresetDefault').addEventListener('click', () => {
+          sound.sfxCard();
+          this.keybinds.p1 = {
+            up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD',
+            attack: 'KeyZ', special: 'KeyX', ultimate: 'KeyC'
+          };
+          this.keybinds.p2 = {
+            up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight',
+            attack: 'KeyN', special: 'KeyM', ultimate: 'Enter'
+          };
+          this.listeningForKeybind = null;
+          this.renderKeybindLists();
+          this.refreshControlSummaries();
+        });
+
+        const btnForceTouch = document.getElementById('btnToggleForceTouch');
+        btnForceTouch.addEventListener('click', () => {
+          sound.sfxCard();
+          const order = ['auto', 'on', 'off'];
+          const next = order[(order.indexOf(this.forceTouchMode) + 1) % order.length];
+          this.forceTouchMode = next;
+          const labels = { auto: '📱 Controles Táctiles: Auto', on: '📱 Controles Táctiles: ACTIVADOS', off: '📱 Controles Táctiles: Ocultos' };
+          btnForceTouch.textContent = labels[next];
+          if (this.state === 'playing') this.updateTouchControlsVisibility();
+        });
+
+        // Botón regresar al menú desde el HUD
+        document.getElementById('btnChangeHeroHud').addEventListener('click', () => {
+          this.showSelectScreen();
+        });
+
+        // Selector de Dificultad
+        document.querySelectorAll('.diff-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            sound.sfxCard();
+            this.difficultyKey = btn.dataset.diff;
+            document.querySelectorAll('.diff-btn').forEach((b) => {
+              b.className = 'diff-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition';
+            });
+            const activeColors = {
+              normal: 'bg-emerald-600 text-white shadow',
+              heroic: 'bg-amber-600 text-white shadow',
+              nightmare: 'bg-red-700 text-white shadow'
+            };
+            btn.className = `diff-btn px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition ${activeColors[this.difficultyKey]}`;
+            this.updateStartButtonLabel();
+          });
+        });
+
+        // Selector Modo 1P / 2P Co-Op
+        const btn1P = document.getElementById('btnMode1P');
+        const btn2P = document.getElementById('btnMode2P');
+        const coopBanner = document.getElementById('coopSelectorBanner');
+        const p2ControlsSummary = document.getElementById('controlsSummaryP2');
+
+        btn1P.addEventListener('click', () => {
+          sound.sfxCard();
+          this.isCoop = false;
+          this.selectingForPlayer = 1;
+          btn1P.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow cursor-pointer transition';
+          btn2P.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition';
+          coopBanner.classList.add('hidden');
+          p2ControlsSummary.classList.add('hidden');
+          this.renderHeroGrid();
+        });
+
+        btn2P.addEventListener('click', () => {
+          sound.sfxCard();
+          this.isCoop = true;
+          this.selectingForPlayer = 1;
+          btn2P.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white shadow cursor-pointer transition';
+          btn1P.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-300 hover:text-white cursor-pointer transition';
+          coopBanner.classList.remove('hidden');
+          p2ControlsSummary.classList.remove('hidden');
+          this.updateCoopBadges();
+          this.renderHeroGrid();
+        });
+
+        document.getElementById('btnSelectTargetP1').addEventListener('click', () => {
+          this.selectingForPlayer = 1;
+          this.updateCoopBadges();
+        });
+
+        document.getElementById('btnSelectTargetP2').addEventListener('click', () => {
+          this.selectingForPlayer = 2;
+          this.updateCoopBadges();
+        });
+
+        // Pestañas de filtro de equipos
+        document.querySelectorAll('.team-tab').forEach((tab) => {
+          tab.addEventListener('click', () => {
+            sound.sfxCard();
+            this.activeTeamFilter = tab.dataset.team;
+            document.querySelectorAll('.team-tab').forEach((t) => {
+              t.className = 'team-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 cursor-pointer transition';
+            });
+            tab.className = 'team-tab px-2.5 py-1 rounded-lg text-xs font-bold bg-yellow-500 text-slate-950 cursor-pointer transition';
+            this.renderHeroGrid();
+          });
+        });
+
+        // Botones de inicio, reintento y vuelta a selección
+        document.getElementById('btnStartGame').addEventListener('click', () => {
+          sound.init();
+          this.startBattle();
+        });
+
+        document.getElementById('btnNextOrRetry').addEventListener('click', () => {
+          this.startBattle();
+        });
+
+        document.getElementById('btnBackToSelect').addEventListener('click', () => {
+          this.showSelectScreen();
+        });
+
+        // Renderizar cuadrículas iniciales y detalles
+        this.renderVillainGrid();
+        this.renderHeroGrid();
+        this.updateDetailPanel(this.selectedP1Id);
+        this.updateStartButtonLabel();
+        this.refreshControlSummaries();
+      }
+
+      setupInputs() {
+        window.addEventListener('keydown', (e) => {
+          // Captura de nueva tecla si el menú de remapeo está escuchando
+          if (this.listeningForKeybind) {
+            e.preventDefault();
+            const targetBinds = this.listeningForKeybind.player === 1 ? this.keybinds.p1 : this.keybinds.p2;
+            targetBinds[this.listeningForKeybind.action] = e.code;
+            this.listeningForKeybind = null;
+            sound.sfxPowerup();
+            this.renderKeybindLists();
+            this.refreshControlSummaries();
+            return;
+          }
+
+          this.keys[e.code] = true;
+          if (this.state !== 'playing') return;
+          const p1 = this.players[0];
+          const p2 = this.players[1];
+
+          if (p1 && p1.hp > 0) {
+            if (e.code === this.keybinds.p1.special) this.triggerSpecialAttack(p1);
+            if (e.code === this.keybinds.p1.ultimate || (!this.isCoop && e.code === 'Space')) {
+              e.preventDefault();
+              this.triggerUltimateAttack(p1);
+            }
+          }
+          if (p2 && p2.hp > 0) {
+            if (e.code === this.keybinds.p2.special || e.code === 'Digit2' || e.code === 'Numpad2') {
+              this.triggerSpecialAttack(p2);
+            }
+            if (e.code === this.keybinds.p2.ultimate || e.code === 'Digit3' || e.code === 'Numpad3') {
+              e.preventDefault();
+              this.triggerUltimateAttack(p2);
+            }
+          }
+        });
+
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.code] = false;
+        });
+
+        // Controles táctiles extra para Jugador 2 (si juegan 2 en pantalla táctil)
+        document.querySelectorAll('[data-p2-dir]').forEach((btn) => {
+          const dir = btn.dataset.p2Dir;
+          const setDir = (val) => {
+            if (dir === 'left') this.touchP2Vec.x = val ? -1 : 0;
+            if (dir === 'right') this.touchP2Vec.x = val ? 1 : 0;
+            if (dir === 'up') this.touchP2Vec.y = val ? -1 : 0;
+            if (dir === 'down') this.touchP2Vec.y = val ? 1 : 0;
+          };
+          btn.addEventListener('touchstart', (e) => { e.preventDefault(); btn.classList.add('active'); setDir(true); }, { passive: false });
+          btn.addEventListener('touchend', (e) => { e.preventDefault(); btn.classList.remove('active'); setDir(false); }, { passive: false });
+          btn.addEventListener('mousedown', () => { btn.classList.add('active'); setDir(true); });
+          btn.addEventListener('mouseup', () => { btn.classList.remove('active'); setDir(false); });
+          btn.addEventListener('mouseleave', () => { btn.classList.remove('active'); setDir(false); });
+        });
+
+        document.querySelectorAll('[data-p2-action]').forEach((btn) => {
+          const act = btn.dataset.p2Action;
+          const runAct = (e) => {
+            e.preventDefault();
+            btn.classList.add('active');
+            const p2 = this.players[1];
+            if (!p2 || this.state !== 'playing') return;
+            if (act === 'attack') this.triggerBasicAttack(p2);
+            if (act === 'special') this.triggerSpecialAttack(p2);
+            if (act === 'ultimate') this.triggerUltimateAttack(p2);
+          };
+          btn.addEventListener('touchstart', runAct, { passive: false });
+          btn.addEventListener('touchend', () => btn.classList.remove('active'));
+          btn.addEventListener('mousedown', runAct);
+          btn.addEventListener('mouseup', () => btn.classList.remove('active'));
+        });
+
+        window.addEventListener('keyup', (e) => {
+          this.keys[e.code] = false;
+        });
+
+        // Joystick táctil analógico 360° para celular
+        const joyBase = document.getElementById('virtualJoystickBase');
+        const joyKnob = document.getElementById('virtualJoystickKnob');
+        if (joyBase && joyKnob) {
+          const updateJoystick = (clientX, clientY) => {
+            const rect = joyBase.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            const maxDist = rect.width * 0.36;
+            let dx = clientX - cx;
+            let dy = clientY - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > maxDist) {
+              dx = (dx / dist) * maxDist;
+              dy = (dy / dist) * maxDist;
+            }
+            joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+            this.touchVec.x = dist > 8 ? dx / maxDist : 0;
+            this.touchVec.y = dist > 8 ? dy / maxDist : 0;
+          };
+
+          const resetJoystick = () => {
+            this.joystickTouchId = null;
+            this.touchVec.x = 0;
+            this.touchVec.y = 0;
+            joyKnob.style.transform = 'translate(0px, 0px)';
+          };
+
+          joyBase.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            if (this.joystickTouchId === null && e.changedTouches.length > 0) {
+              const t = e.changedTouches[0];
+              this.joystickTouchId = t.identifier;
+              updateJoystick(t.clientX, t.clientY);
+            }
+          }, { passive: false });
+
+          joyBase.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              const t = e.changedTouches[i];
+              if (t.identifier === this.joystickTouchId) {
+                updateJoystick(t.clientX, t.clientY);
+                break;
+              }
+            }
+          }, { passive: false });
+
+          joyBase.addEventListener('touchend', (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              if (e.changedTouches[i].identifier === this.joystickTouchId) {
+                resetJoystick();
+                break;
+              }
+            }
+          });
+          joyBase.addEventListener('touchcancel', resetJoystick);
+        }
+
+        // Botones de acción táctil (soporta mantener presionado Atacar)
+        let touchAttackHold = false;
+        setInterval(() => {
+          if (touchAttackHold && this.state === 'playing' && this.players[0]) {
+            this.triggerBasicAttack(this.players[0]);
+          }
+        }, 90);
+
+        document.querySelectorAll('#touchControls [data-action]').forEach((btn) => {
+          const action = btn.dataset.action;
+          const press = (e) => {
+            e.preventDefault();
+            btn.classList.add('active');
+            const p1 = this.players[0];
+            if (!p1 || this.state !== 'playing') return;
+            if (action === 'attack') {
+              touchAttackHold = true;
+              this.triggerBasicAttack(p1);
+            } else if (action === 'special') {
+              this.triggerSpecialAttack(p1);
+            } else if (action === 'ultimate') {
+              this.triggerUltimateAttack(p1);
+            }
+          };
+          const release = (e) => {
+            e.preventDefault();
+            btn.classList.remove('active');
+            if (action === 'attack') touchAttackHold = false;
+          };
+          btn.addEventListener('touchstart', press, { passive: false });
+          btn.addEventListener('touchend', release, { passive: false });
+          btn.addEventListener('touchcancel', release);
+          btn.addEventListener('mousedown', press);
+          btn.addEventListener('mouseup', release);
+          btn.addEventListener('mouseleave', release);
+        });
+      }
+
+      showSelectScreen() {
+        this.state = 'select';
+        sound.stopMusic();
+        document.getElementById('selectScreen').classList.remove('hidden');
+        document.getElementById('battleHud').classList.add('hidden');
+        document.getElementById('touchControls').classList.add('hidden');
+        document.getElementById('endScreen').classList.add('hidden');
+        document.getElementById('btnChangeHeroHud').classList.add('hidden');
+      }
+
+      startBattle() {
+        this.resize();
+        this.state = 'playing';
+        this.wave = 1;
+        this.boss = null;
+        this.totalDamageDealt = 0;
+        this.elapsedTime = 0;
+        this.allies = [];
+        this.enemies = [];
+        this.projectiles = [];
+        this.particles = [];
+        this.floatingTexts = [];
+        this.beams = [];
+        this.hazards = [];
+        this.blackHoles = [];
+        this.afterimages = [];
+        this.shockwaves = [];
+
+        const h1 = HEROES.find((h) => h.id === this.selectedP1Id) || HEROES[0];
+        this.players = [this.createPlayerInstance(h1, 1, Math.min(140, this.width * 0.22), (this.groundMinY + this.groundMaxY) * 0.5)];
+
+        if (this.isCoop) {
+          const h2 = HEROES.find((h) => h.id === this.selectedP2Id) || HEROES[1];
+          this.players.push(this.createPlayerInstance(h2, 2, Math.min(140, this.width * 0.22), (this.groundMinY + this.groundMaxY) * 0.65));
+        }
+
+        // Configurar HUD
+        document.getElementById('selectScreen').classList.add('hidden');
+        document.getElementById('endScreen').classList.add('hidden');
+        document.getElementById('battleHud').classList.remove('hidden');
+        document.getElementById('btnChangeHeroHud').classList.remove('hidden');
+
+        this.updateTouchControlsVisibility();
+        this.refreshControlSummaries();
+
+        document.getElementById('hudP1Name').textContent = h1.name;
+        this.drawHeroPortrait(document.getElementById('hudP1Avatar').getContext('2d'), h1, 42);
+
+        const p2Card = document.getElementById('hudP2Card');
+        const p2Hint = document.getElementById('desktopP2Hint');
+        if (this.isCoop && this.players[1]) {
+          p2Card.classList.remove('hidden');
+          p2Hint.classList.remove('hidden');
+          document.getElementById('hudP2Name').textContent = this.players[1].name;
+          this.drawHeroPortrait(document.getElementById('hudP2Avatar').getContext('2d'), this.players[1], 42);
+        } else {
+          p2Card.classList.add('hidden');
+          p2Hint.classList.add('hidden');
+        }
+
+        // Generar oleada inicial de vanguardia
+        const v = VILLAINS[this.selectedVillainIndex];
+        const d = DIFFICULTIES[this.difficultyKey];
+        const count = this.isCoop ? 4 : 3;
+        for (let i = 0; i < count; i++) {
+          const mh = Math.round(v.minionHp * d.hpMult);
+          this.enemies.push({
+            type: 'minion',
+            villainIdx: v.index,
+            name: v.minionName,
+            color: v.minionColor,
+            x: this.width - 110 - (i % 2) * 80,
+            y: this.groundMinY + ((i + 0.5) / count) * (this.groundMaxY - this.groundMinY),
+            hp: mh,
+            maxHp: mh,
+            speed: (125 + v.index * 12) * d.spdMult,
+            facing: -1,
+            atkTimer: 0.9 + i * 0.45,
+            slowTimer: 0,
+            hitFlash: 0,
+            animTime: i
+          });
+        }
+
+        sound.startMusic(v.index);
+        this.updateHUD();
+      }
+
+      createPlayerInstance(heroData, playerIndex, x, y) {
+        return {
+          ...heroData,
+          playerIndex,
+          x,
+          y,
+          maxHp: heroData.hp,
+          energy: 40,
+          maxEnergy: 100,
+          facing: 1,
+          isMoving: false,
+          animTime: 0,
+          atkTimer: 0,
+          specTimer: 0,
+          invulnTimer: 0,
+          shieldTimer: 0,
+          berserkTimer: 0,
+          stretchAnim: 0,
+          slashAnim: 0
+        };
+      }
+
+      spawnVillainBoss() {
+        this.wave = 2;
+        const v = VILLAINS[this.selectedVillainIndex];
+        const d = DIFFICULTIES[this.difficultyKey];
+        const coopMult = this.isCoop ? 1.45 : 1.0;
+        const totalBossHp = Math.round(v.bossHp * d.hpMult * coopMult);
+
+        sound.sfxMegaBeam();
+        this.shake(0.55, 14);
+        this.addFloatingText(this.width * 0.5, this.height * 0.28, `⚠️ ¡APARECE ${v.bossName}! ⚠️`, v.accentColor, 26);
+
+        this.boss = {
+          type: 'boss',
+          villainIdx: v.index,
+          name: v.bossName,
+          color: v.bossColor,
+          activeGem: '#a855f7',
+          x: this.width - 150,
+          y: (this.groundMinY + this.groundMaxY) * 0.5,
+          hp: totalBossHp,
+          maxHp: totalBossHp,
+          posture: 100,
+          maxPosture: 100,
+          stunTimer: 0,
+          phase: 1,
+          speed: (145 + v.index * 14) * d.spdMult,
+          facing: -1,
+          atkTimer: 1.1,
+          telegraphTimer: 2.2,
+          specialTimer: 3.4,
+          shieldTimer: 0,
+          mouthOpen: 0,
+          slowTimer: 0,
+          hitFlash: 0,
+          animTime: 0,
+          leftHand: v.index === 3 ? { x: this.width - 260, y: this.groundMinY + 40, slamTimer: 2.0 } : null,
+          rightHand: v.index === 3 ? { x: this.width - 260, y: this.groundMaxY - 40, slamTimer: 3.2 } : null
+        };
+        this.enemies.push(this.boss);
+      }
+
+      shake(duration, intensity) {
+        this.shakeTime = Math.max(this.shakeTime, duration);
+        this.shakeIntensity = Math.max(this.shakeIntensity, intensity);
+      }
+
+      spawnExplosion(x, y, color, count = 18) {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 240;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd,
+            size: 2.5 + Math.random() * 4.5,
+            color,
+            life: 0.28 + Math.random() * 0.35,
+            maxLife: 0.63
+          });
+        }
+      }
+
+      addFloatingText(x, y, text, color = '#facc15', size = 18) {
+        this.floatingTexts.push({
+          x,
+          y,
+          text,
+          color,
+          size,
+          vy: -42,
+          life: 1.05
+        });
+      }
+
+      renderVillainGrid() {
+        const grid = document.getElementById('villainGrid');
+        grid.innerHTML = '';
+
+        VILLAINS.forEach((v) => {
+          const isSelected = v.index === this.selectedVillainIndex;
+          const card = document.createElement('div');
+          card.className = `boss-card cursor-pointer rounded-xl p-2.5 bg-slate-900/95 border-2 border-slate-700/90 flex items-center gap-3 ${isSelected ? 'sel-boss' : ''}`;
+
+          const portrait = document.createElement('canvas');
+          portrait.width = 74;
+          portrait.height = 74;
+          portrait.className = 'w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-slate-950 border border-slate-700 shrink-0 shadow-md';
+          this.drawVillainPortrait(portrait.getContext('2d'), v);
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1';
+          info.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-comic text-base sm:text-lg tracking-wide truncate" style="color: ${v.accentColor}">${v.bossName}</span>
+              <span class="text-[10px] text-amber-300 font-bold shrink-0">${v.difficulty}</span>
+            </div>
+            <div class="text-[11px] font-bold text-slate-200 truncate">🗺️ ${v.stageName}</div>
+            <div class="text-[10px] text-slate-400 line-clamp-2 leading-snug mt-0.5">${v.desc}</div>
+          `;
+
+          card.appendChild(portrait);
+          card.appendChild(info);
+
+          card.addEventListener('click', () => {
+            sound.sfxCard();
+            this.selectedVillainIndex = v.index;
+            this.generateEnvironment(v.index);
+            this.renderVillainGrid();
+            this.updateStartButtonLabel();
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      updateStartButtonLabel() {
+        const v = VILLAINS[this.selectedVillainIndex];
+        const d = DIFFICULTIES[this.difficultyKey];
+        document.getElementById('btnStartGame').textContent = `⚔️ ¡JUGAR ${v.modeTitle} (${d.label.toUpperCase()})!`;
+      }
+
+      updateCoopBadges() {
+        const p1 = HEROES.find((h) => h.id === this.selectedP1Id);
+        const p2 = HEROES.find((h) => h.id === this.selectedP2Id);
+        document.getElementById('badgeP1Name').textContent = p1 ? p1.name : 'Cyclops';
+        document.getElementById('badgeP2Name').textContent = p2 ? p2.name : 'Wolverine';
+
+        const b1 = document.getElementById('btnSelectTargetP1');
+        const b2 = document.getElementById('btnSelectTargetP2');
+        b1.className = this.selectingForPlayer === 1
+          ? 'px-2.5 py-1 rounded-lg bg-sky-600 text-white border-2 border-yellow-300 cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-sky-300 border border-sky-500/40 cursor-pointer';
+        b2.className = this.selectingForPlayer === 2
+          ? 'px-2.5 py-1 rounded-lg bg-rose-600 text-white border-2 border-yellow-300 cursor-pointer'
+          : 'px-2.5 py-1 rounded-lg bg-slate-800 text-rose-300 border border-rose-500/40 cursor-pointer';
+      }
+
+      renderHeroGrid() {
+        const grid = document.getElementById('heroGrid');
+        grid.innerHTML = '';
+
+        const filtered = this.activeTeamFilter === 'ALL'
+          ? HEROES
+          : HEROES.filter((h) => h.team === this.activeTeamFilter);
+
+        filtered.forEach((hero) => {
+          const isP1 = hero.id === this.selectedP1Id;
+          const isP2 = this.isCoop && hero.id === this.selectedP2Id;
+
+          let selClass = '';
+          if (isP1 && isP2) selClass = 'sel-both';
+          else if (isP1) selClass = 'sel-p1';
+          else if (isP2) selClass = 'sel-p2';
+
+          const card = document.createElement('div');
+          card.className = `hero-card relative cursor-pointer rounded-2xl p-2.5 bg-slate-900/95 border-2 border-slate-700/90 flex flex-col items-center text-center shadow-md ${selClass}`;
+
+          if (isP1 || isP2) {
+            const badgeWrap = document.createElement('div');
+            badgeWrap.className = 'absolute top-1.5 left-1.5 right-1.5 flex justify-between pointer-events-none z-10';
+            badgeWrap.innerHTML = (isP1 ? `<span class="px-1.5 py-0.5 rounded-md bg-sky-500 text-slate-950 font-bold text-[9px] shadow">P1</span>` : `<span></span>`)
+              + (isP2 ? `<span class="px-1.5 py-0.5 rounded-md bg-rose-500 text-white font-bold text-[9px] shadow">P2</span>` : '');
+            card.appendChild(badgeWrap);
+          }
+
+          const portrait = document.createElement('canvas');
+          portrait.width = 96;
+          portrait.height = 96;
+          portrait.className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-slate-950 border border-slate-700/80 mb-2 shadow-inner';
+          this.drawHeroPortrait(portrait.getContext('2d'), hero, 96);
+
+          const title = document.createElement('div');
+          title.className = 'font-comic text-sm sm:text-base tracking-wide leading-tight mb-0.5';
+          title.style.color = hero.color;
+          title.textContent = hero.name;
+
+          const role = document.createElement('div');
+          role.className = 'text-[10px] text-slate-400 font-semibold truncate w-full';
+          role.textContent = hero.role;
+
+          card.appendChild(portrait);
+          card.appendChild(title);
+          card.appendChild(role);
+
+          card.addEventListener('click', () => {
+            sound.sfxCard();
+            if (!this.isCoop) {
+              this.selectedP1Id = hero.id;
+            } else {
+              if (this.selectingForPlayer === 1) {
+                this.selectedP1Id = hero.id;
+                this.selectingForPlayer = 2;
+              } else {
+                this.selectedP2Id = hero.id;
+                this.selectingForPlayer = 1;
+              }
+              this.updateCoopBadges();
+            }
+            this.updateDetailPanel(hero.id);
+            this.renderHeroGrid();
+          });
+
+          grid.appendChild(card);
+        });
+      }
+
+      updateDetailPanel(heroId) {
+        const hero = HEROES.find((h) => h.id === heroId);
+        if (!hero) return;
+        const teamNames = { 'X-MEN': 'X-MEN', 'AVENGERS': 'AVENGERS', 'F4': 'LOS 4 FANTÁSTICOS' };
+        document.getElementById('detailTeamTag').textContent = teamNames[hero.team] || hero.team;
+        document.getElementById('detailHeroStats').textContent = `HP: ${hero.hp} • VEL: ${hero.speed}`;
+        document.getElementById('detailHeroName').textContent = hero.name;
+        document.getElementById('detailHeroName').style.color = hero.color;
+        document.getElementById('detailHeroRole').textContent = hero.role;
+        document.getElementById('detailHeroDesc').textContent = hero.desc;
+        document.getElementById('detailAttackDesc').textContent = hero.attackDesc;
+        document.getElementById('detailSpecialDesc').textContent = hero.specialDesc;
+        document.getElementById('detailUltDesc').textContent = hero.ultDesc;
+
+        const previewCanvas = document.getElementById('detailHeroPreview');
+        if (previewCanvas) {
+          this.drawHeroPortrait(previewCanvas.getContext('2d'), hero, 110);
+        }
+      }
+
+      spawnShockwave(x, y, color, maxRadius = 170) {
+        this.shockwaves.push({ x, y, color, radius: 15, maxRadius, life: 0.45, maxLife: 0.45 });
+      }
+
+      // ------------------------------------------------------------------------
+      // 7. PODERES AUTÉNTICOS E INDIVIDUALIZADOS (15 HÉROES x 3 HABILIDADES)
+      // ------------------------------------------------------------------------
+      triggerBasicAttack(p) {
+        if (!p || p.atkTimer > 0) return;
+        p.atkTimer = p.attackCooldown;
+        p.slashAnim = 0.2;
+
+        switch (p.id) {
+          case 'cyclops':
+            sound.sfxLaser();
+            this.projectiles.push({ owner: p, kind: 'optic', x: p.x + p.facing * 26, y: p.y - 52, vx: p.facing * 820, vy: 0, radius: 10, damage: 24, color: '#ef4444', life: 1.3 });
+            break;
+
+          case 'wolverine':
+            sound.sfxSlash();
+            this.performMeleeHit(p, 102, 36, '#facc15', true);
+            break;
+
+          case 'gambito':
+            sound.sfxCard();
+            this.projectiles.push({ owner: p, kind: 'card', x: p.x + p.facing * 24, y: p.y - 42, vx: p.facing * 680, vy: (Math.random() - 0.5) * 30, radius: 12, damage: 25, color: '#e879f9', explosive: true, life: 1.4 });
+            break;
+
+          case 'deadpool':
+            sound.sfxSlash();
+            this.performMeleeHit(p, 98, 33, '#ef4444', true);
+            break;
+
+          case 'magneto': {
+            sound.sfxMagnet();
+            const target = this.findNearestEnemy(p.x, p.y);
+            let vx = p.facing * 600, vy = 0;
+            if (target) {
+              const dx = target.x - p.x, dy = (target.y - 35) - (p.y - 45);
+              const d = Math.hypot(dx, dy) || 1;
+              vx = (dx / d) * 620; vy = (dy / d) * 620;
+            }
+            this.projectiles.push({ owner: p, kind: 'metal', x: p.x + p.facing * 25, y: p.y - 46, vx, vy, radius: 14, damage: 27, color: '#c084fc', life: 1.5 });
+            break;
+          }
+
+          case 'nightcrawler':
+            sound.sfxSlash();
+            this.performMeleeHit(p, 96, 31, '#c084fc', true);
+            break;
+
+          case 'capitan':
+            sound.sfxShield();
+            this.performMeleeHit(p, 105, 33, '#3b82f6', true);
+            break;
+
+          case 'ironman':
+            sound.sfxLaser();
+            this.projectiles.push({ owner: p, kind: 'repulsor', x: p.x + p.facing * 28, y: p.y - 44, vx: p.facing * 810, vy: 0, radius: 11, damage: 25, color: '#38bdf8', life: 1.3 });
+            break;
+
+          case 'thor':
+            sound.sfxThunder();
+            this.performMeleeHit(p, 112, 38, '#38bdf8', true);
+            break;
+
+          case 'spiderman':
+            sound.sfxWeb();
+            this.performMeleeHit(p, 92, 22, '#ef4444', false);
+            this.projectiles.push({ owner: p, kind: 'web', x: p.x + p.facing * 24, y: p.y - 42, vx: p.facing * 760, vy: 0, radius: 11, damage: 18, color: '#f8fafc', webSlow: true, life: 1.3 });
+            break;
+
+          case 'loki':
+            sound.sfxLaser();
+            this.projectiles.push({ owner: p, kind: 'scepter', x: p.x + p.facing * 26, y: p.y - 46, vx: p.facing * 710, vy: 0, radius: 11, damage: 25, color: '#22c55e', life: 1.3 });
+            break;
+
+          case 'mrfantastic':
+            sound.sfxSlash();
+            p.stretchAnim = 0.25;
+            this.performMeleeHit(p, 225, 29, '#38bdf8', true);
+            break;
+
+          case 'invisiblewoman':
+            sound.sfxMagnet();
+            this.projectiles.push({ owner: p, kind: 'force_orb', x: p.x + p.facing * 25, y: p.y - 44, vx: p.facing * 680, vy: 0, radius: 13, damage: 25, color: '#7dd3fc', life: 1.3 });
+            break;
+
+          case 'humantorch':
+            sound.sfxFire();
+            this.projectiles.push({ owner: p, kind: 'fireball', x: p.x + p.facing * 25, y: p.y - 44, vx: p.facing * 750, vy: (Math.random() - 0.5) * 35, radius: 12, damage: 25, color: '#f97316', life: 1.2 });
+            break;
+
+          case 'thing':
+            sound.sfxExplosion();
+            this.shake(0.1, 4);
+            this.performMeleeHit(p, 112, 42, '#fb923c', true);
+            break;
+        }
+      }
+
+      triggerSpecialAttack(p) {
+        if (!p || p.specTimer > 0) return;
+        p.specTimer = p.specialCooldown;
+        p.slashAnim = 0.28;
+
+        switch (p.id) {
+          case 'cyclops':
+            sound.sfxLaser();
+            this.beams.push({ x: p.x + p.facing * 24, y: p.y - 52, facing: p.facing, color: '#ef4444', coreColor: '#fecaca', width: 28, life: 0.35, maxLife: 0.35 });
+            this.enemies.forEach((e) => {
+              const inFront = p.facing === 1 ? e.x >= p.x - 15 : e.x <= p.x + 15;
+              if (inFront && Math.abs(e.y - p.y) < 70) this.damageEnemy(e, 54, '#f87171', p);
+            });
+            this.addFloatingText(p.x, p.y - 82, '¡RAYO ÓPTICO CONTINUO!', '#f87171', 15);
+            break;
+
+          case 'wolverine':
+            sound.sfxSlash();
+            p.invulnTimer = 0.45;
+            p.x = Math.max(45, Math.min(this.width - 45, p.x + p.facing * 200));
+            this.spawnExplosion(p.x, p.y - 35, '#facc15', 18);
+            this.performMeleeHit(p, 145, 58, '#facc15', true);
+            this.addFloatingText(p.x, p.y - 82, '¡EMBESTIDA FEROZ!', '#facc15', 15);
+            break;
+
+          case 'gambito':
+            sound.sfxExplosion();
+            this.spawnShockwave(p.x, p.y - 35, '#e879f9', 155);
+            this.performMeleeHit(p, 155, 55, '#e879f9', true);
+            this.addFloatingText(p.x, p.y - 82, '¡BARRIDO DE BASTÓN BO!', '#e879f9', 15);
+            break;
+
+          case 'deadpool': {
+            sound.sfxGun();
+            for (let i = 0; i < 5; i++) {
+              setTimeout(() => {
+                if (this.state !== 'playing') return;
+                sound.sfxGun();
+                this.projectiles.push({ owner: p, kind: 'bullet', x: p.x + p.facing * 25, y: p.y - 42, vx: p.facing * 790, vy: (i - 2) * 38, radius: 8, damage: 17, color: '#facc15', life: 1.2 });
+              }, i * 50);
+            }
+            const quote = DEADPOOL_QUOTES[Math.floor(Math.random() * DEADPOOL_QUOTES.length)];
+            this.addFloatingText(p.x, p.y - 85, quote, '#f87171', 15);
+            break;
+          }
+
+          case 'magneto':
+            sound.sfxMagnet();
+            p.shieldTimer = 2.8;
+            this.spawnShockwave(p.x, p.y - 38, '#c084fc', 145);
+            this.performMeleeHit(p, 140, 44, '#c084fc', true);
+            this.addFloatingText(p.x, p.y - 85, '¡ESCUDO ELECTROMAGNÉTICO!', '#c084fc', 15);
+            break;
+
+          case 'nightcrawler': {
+            sound.sfxTeleport();
+            this.spawnExplosion(p.x, p.y - 35, '#a855f7', 24);
+            const target = this.findNearestEnemy(p.x, p.y);
+            if (target) {
+              p.x = Math.max(45, Math.min(this.width - 45, target.x - p.facing * 52));
+              p.y = target.y;
+            } else {
+              p.x = Math.max(45, Math.min(this.width - 45, p.x + p.facing * 220));
+            }
+            p.invulnTimer = 0.4;
+            this.spawnExplosion(p.x, p.y - 35, '#e879f9', 24);
+            this.performMeleeHit(p, 130, 50, '#e879f9', true);
+            this.addFloatingText(p.x, p.y - 82, '¡BAMF!', '#d8b4fe', 18);
+            break;
+          }
+
+          case 'capitan':
+            sound.sfxShield();
+            this.projectiles.push({ owner: p, kind: 'cap_shield', x: p.x + p.facing * 28, y: p.y - 44, vx: p.facing * 720, vy: 0, radius: 17, damage: 52, color: '#3b82f6', boomerang: true, startX: p.x, life: 1.35 });
+            this.addFloatingText(p.x, p.y - 82, '¡ESCUDO DE VIBRANIUM!', '#60a5fa', 15);
+            break;
+
+          case 'ironman':
+            sound.sfxExplosion();
+            for (let i = -1; i <= 1; i++) {
+              this.projectiles.push({ owner: p, kind: 'missile', x: p.x + p.facing * 22, y: p.y - 50 + i * 10, vx: p.facing * 650, vy: i * 95, radius: 10, damage: 27, color: '#facc15', explosive: true, life: 1.4 });
+            }
+            this.addFloatingText(p.x, p.y - 82, '¡MICRO-MISILES!', '#facc15', 15);
+            break;
+
+          case 'thor':
+            sound.sfxThunder();
+            this.projectiles.push({ owner: p, kind: 'mjolnir', x: p.x + p.facing * 28, y: p.y - 44, vx: p.facing * 730, vy: 0, radius: 17, damage: 56, color: '#38bdf8', boomerang: true, startX: p.x, life: 1.3 });
+            this.addFloatingText(p.x, p.y - 82, '¡MJOLNIR GIRATORIO!', '#7dd3fc', 15);
+            break;
+
+          case 'spiderman':
+            sound.sfxWeb();
+            this.spawnShockwave(p.x + p.facing * 80, p.y - 38, '#f8fafc', 150);
+            this.enemies.forEach((e) => {
+              if (Math.hypot(e.x - (p.x + p.facing * 80), e.y - p.y) < 165) {
+                e.slowTimer = 3.5;
+                e.x += (p.x - e.x) * 0.35;
+                this.damageEnemy(e, 46, '#f8fafc', p);
+              }
+            });
+            this.addFloatingText(p.x, p.y - 82, '¡RED DE TELARAÑA!', '#f8fafc', 15);
+            break;
+
+          case 'loki':
+            sound.sfxTeleport();
+            this.spawnExplosion(p.x, p.y - 35, '#22c55e', 22);
+            for (let c = -1; c <= 1; c += 2) {
+              this.allies.push({
+                x: p.x + p.facing * 45,
+                y: Math.max(this.groundMinY, Math.min(this.groundMaxY, p.y + c * 38)),
+                facing: p.facing,
+                life: 6.5,
+                atkTimer: 0.35
+              });
+            }
+            this.addFloatingText(p.x, p.y - 82, '¡ILUSIÓN DE CLONES!', '#4ade80', 15);
+            break;
+
+          case 'mrfantastic':
+            sound.sfxSlash();
+            p.stretchAnim = 0.4;
+            this.spawnShockwave(p.x, p.y - 38, '#38bdf8', 180);
+            this.enemies.forEach((e) => {
+              if (Math.hypot(e.x - p.x, e.y - p.y) < 190) {
+                this.damageEnemy(e, 55, '#38bdf8', p);
+              }
+            });
+            this.addFloatingText(p.x, p.y - 82, '¡BARRIDO DE BRAZOS GIGANTES!', '#38bdf8', 15);
+            break;
+
+          case 'invisiblewoman':
+            sound.sfxMagnet();
+            p.shieldTimer = 3.0;
+            p.invulnTimer = 1.2;
+            this.spawnShockwave(p.x, p.y - 38, '#7dd3fc', 165);
+            this.enemies.forEach((e) => {
+              if (Math.hypot(e.x - p.x, e.y - p.y) < 165) {
+                e.x += (e.x >= p.x ? 1 : -1) * 55;
+                this.damageEnemy(e, 46, '#7dd3fc', p);
+              }
+            });
+            this.addFloatingText(p.x, p.y - 85, '¡DOMO DE CAMPO DE FUERZA!', '#7dd3fc', 15);
+            break;
+
+          case 'humantorch':
+            sound.sfxFire();
+            this.beams.push({ x: p.x + p.facing * 22, y: p.y - 44, facing: p.facing, color: '#f97316', coreColor: '#fef08a', width: 34, life: 0.4, maxLife: 0.4 });
+            this.enemies.forEach((e) => {
+              const inFront = p.facing === 1 ? e.x >= p.x - 10 && e.x <= p.x + 280 : e.x <= p.x + 10 && e.x >= p.x - 280;
+              if (inFront && Math.abs(e.y - p.y) < 75) this.damageEnemy(e, 58, '#fb923c', p);
+            });
+            this.addFloatingText(p.x, p.y - 82, '¡LANZALLAMAS CONTINUO!', '#fb923c', 15);
+            break;
+
+          case 'thing':
+            sound.sfxExplosion();
+            this.shake(0.28, 9);
+            p.invulnTimer = 0.5;
+            p.x = Math.max(45, Math.min(this.width - 45, p.x + p.facing * 185));
+            this.spawnShockwave(p.x, p.y - 30, '#fb923c', 155);
+            this.performMeleeHit(p, 150, 65, '#fb923c', true);
+            this.addFloatingText(p.x, p.y - 85, '¡CARGA IMPARABLE DE ROCA!', '#fb923c', 16);
+            break;
+        }
+      }
+
+      triggerUltimateAttack(p) {
+        if (!p || p.energy < p.maxEnergy) return;
+        p.energy = 0;
+        p.invulnTimer = 1.4;
+        this.shake(0.48, 14);
+
+        switch (p.id) {
+          case 'cyclops':
+            sound.sfxMegaBeam();
+            this.beams.push({ x: p.x + p.facing * 24, y: p.y - 52, facing: p.facing, color: '#ef4444', coreColor: '#fef08a', width: 76, life: 0.85, maxLife: 0.85 });
+            this.enemies.forEach((e) => {
+              const inFront = p.facing === 1 ? e.x >= p.x - 20 : e.x <= p.x + 20;
+              if (inFront && Math.abs(e.y - p.y) < 130) this.damageEnemy(e, 215, '#fef08a', p);
+            });
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡MEGA HAZ ÓPTICO (SIN VISOR)! ⚡', '#fef08a', 21);
+            break;
+
+          case 'wolverine':
+            sound.sfxMegaBeam();
+            p.berserkTimer = 4.0;
+            p.hp = Math.min(p.maxHp, p.hp + 55);
+            this.spawnShockwave(p.x, p.y - 35, '#facc15', 250);
+            this.enemies.forEach((e) => {
+              if (Math.hypot(e.x - p.x, e.y - p.y) < 275) this.damageEnemy(e, 200, '#facc15', p);
+            });
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡FURIA BERSERKER! (+55 HP) ⚡', '#facc15', 20);
+            break;
+
+          case 'gambito':
+            sound.sfxExplosion();
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡LLUVIA DE 52 CARTAS EXPLOSIVAS! ⚡', '#e879f9', 21);
+            for (let i = 0; i < 14; i++) {
+              setTimeout(() => {
+                if (this.state !== 'playing') return;
+                sound.sfxCard();
+                this.projectiles.push({ owner: p, kind: 'card', x: p.x + p.facing * (95 + i * 45), y: 35, vx: 0, vy: 660, radius: 16, damage: 35, color: '#f0abfc', explosive: true, life: 1.5 });
+              }, i * 48);
+            }
+            break;
+
+          case 'deadpool':
+            sound.sfxExplosion();
+            this.players.forEach((pl) => {
+              if (pl.hp > 0) pl.hp = Math.min(pl.maxHp, pl.hp + 40);
+            });
+            this.addFloatingText(p.x, p.y - 90, '🌮 ¡LLUVIA DE CHIMICHANGAS! (+40 HP) 🌮', '#facc15', 20);
+            for (let i = 0; i < 10; i++) {
+              setTimeout(() => {
+                if (this.state !== 'playing') return;
+                sound.sfxExplosion();
+                const ex = Math.max(80, Math.min(this.width - 80, p.x + p.facing * (90 + i * 55)));
+                const ey = this.groundMinY + Math.random() * (this.groundMaxY - this.groundMinY);
+                this.spawnExplosion(ex, ey - 20, '#f97316', 25);
+                this.enemies.forEach((e) => {
+                  if (Math.hypot(e.x - ex, e.y - ey) < 135) this.damageEnemy(e, 45, '#fb923c', p);
+                });
+              }, i * 68);
+            }
+            break;
+
+          case 'magneto':
+            sound.sfxMegaBeam();
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡TORMENTA MAGNÉTICA! ⚡', '#c084fc', 22);
+            this.enemies.forEach((e) => {
+              this.spawnExplosion(e.x, e.y - 35, '#c084fc', 34);
+              this.damageEnemy(e, 200, '#d8b4fe', p);
+            });
+            break;
+
+          case 'nightcrawler':
+            sound.sfxTeleport();
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡ASALTO MULTI-BAMF! ⚡', '#c084fc', 22);
+            for (let i = 0; i < 5; i++) {
+              setTimeout(() => {
+                if (this.state !== 'playing') return;
+                const t = this.findNearestEnemy(p.x, p.y);
+                if (t) {
+                  this.spawnExplosion(p.x, p.y - 30, '#a855f7', 14);
+                  p.x = t.x + (i % 2 === 0 ? -48 : 48);
+                  p.y = t.y;
+                  p.facing = t.x >= p.x ? 1 : -1;
+                  sound.sfxTeleport();
+                  this.spawnExplosion(p.x, p.y - 30, '#e879f9', 16);
+                  this.damageEnemy(t, 45, '#e879f9', p);
+                }
+              }, i * 95);
+            }
+            break;
+
+          case 'capitan':
+            sound.sfxShield();
+            p.shieldTimer = 4.0;
+            this.spawnShockwave(p.x, p.y - 38, '#3b82f6', 290);
+            this.beams.push({ x: p.x + p.facing * 24, y: p.y - 44, facing: p.facing, color: '#3b82f6', coreColor: '#ffffff', width: 64, life: 0.7, maxLife: 0.7 });
+            this.enemies.forEach((e) => {
+              const inFront = p.facing === 1 ? e.x >= p.x - 20 : e.x <= p.x + 20;
+              if (inFront && Math.abs(e.y - p.y) < 130) this.damageEnemy(e, 205, '#93c5fd', p);
+            });
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡EMBATE PATRIÓTICO! ⚡', '#60a5fa', 22);
+            break;
+
+          case 'ironman':
+            sound.sfxMegaBeam();
+            this.beams.push({ x: p.x + p.facing * 20, y: p.y - 46, facing: p.facing, color: '#0284c7', coreColor: '#e0f2fe', width: 74, life: 0.85, maxLife: 0.85 });
+            this.enemies.forEach((e) => {
+              const inFront = p.facing === 1 ? e.x >= p.x - 20 : e.x <= p.x + 20;
+              if (inFront && Math.abs(e.y - p.y) < 130) this.damageEnemy(e, 220, '#38bdf8', p);
+            });
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡UNIRAYO DEL REACTOR ARC! ⚡', '#38bdf8', 22);
+            break;
+
+          case 'thor':
+            sound.sfxThunder();
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡IRA DEL DIOS DEL TRUENO! ⚡', '#38bdf8', 22);
+            this.enemies.forEach((e) => {
+              this.spawnExplosion(e.x, e.y - 45, '#38bdf8', 36);
+              this.damageEnemy(e, 215, '#bae6fd', p);
+            });
+            break;
+
+          case 'spiderman':
+            sound.sfxWeb();
+            this.addFloatingText(p.x, p.y - 90, '🕸️ ¡PATADA METEORO ARÁCNIDA! 🕸️', '#f8fafc', 21);
+            this.spawnShockwave(p.x, p.y - 38, '#ef4444', 280);
+            this.enemies.forEach((e) => {
+              e.slowTimer = 4.5;
+              this.spawnExplosion(e.x, e.y - 35, '#f8fafc', 28);
+              this.damageEnemy(e, 200, '#f8fafc', p);
+            });
+            break;
+
+          case 'loki':
+            sound.sfxMegaBeam();
+            this.addFloatingText(p.x, p.y - 90, '❄️ ¡MAGIA DE ASGARD Y JOTUNHEIM! ❄️', '#4ade80', 21);
+            this.enemies.forEach((e) => {
+              e.slowTimer = 4.5;
+              this.spawnExplosion(e.x, e.y - 35, '#22c55e', 32);
+              this.damageEnemy(e, 205, '#86efac', p);
+            });
+            break;
+
+          case 'mrfantastic':
+            sound.sfxExplosion();
+            p.stretchAnim = 0.65;
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡IMPACTO MARTILLO ELÁSTICO! ⚡', '#38bdf8', 21);
+            this.spawnShockwave(p.x, p.y - 38, '#38bdf8', 290);
+            this.enemies.forEach((e) => {
+              this.spawnExplosion(e.x, e.y - 35, '#38bdf8', 28);
+              this.damageEnemy(e, 200, '#7dd3fc', p);
+            });
+            break;
+
+          case 'invisiblewoman':
+            sound.sfxMegaBeam();
+            p.shieldTimer = 4.5;
+            this.spawnShockwave(p.x, p.y - 38, '#7dd3fc', 310);
+            this.addFloatingText(p.x, p.y - 90, '⚡ ¡EXPLOSIÓN DE CAMPO PSÍQUICO! ⚡', '#7dd3fc', 21);
+            this.enemies.forEach((e) => {
+              this.spawnExplosion(e.x, e.y - 35, '#7dd3fc', 32);
+              this.damageEnemy(e, 200, '#e0f2fe', p);
+            });
+            break;
+
+          case 'humantorch':
+            sound.sfxExplosion();
+            this.addFloatingText(p.x, p.y - 90, '🔥 ¡LLAMAS A MÍ! ¡SUPERNOVA! 🔥', '#f97316', 23);
+            this.spawnShockwave(p.x, p.y - 38, '#f97316', 320);
+            this.spawnExplosion(p.x, p.y - 35, '#f97316', 50);
+            this.enemies.forEach((e) => {
+              this.spawnExplosion(e.x, e.y - 35, '#fef08a', 25);
+              this.damageEnemy(e, 220, '#fef08a', p);
+            });
+            break;
+
+          case 'thing':
+            sound.sfxExplosion();
+            this.shake(0.6, 16);
+            this.addFloatingText(p.x, p.y - 90, '🪨 ¡ES HORA DE PELEAR! ¡TERREMOTO! 🪨', '#fb923c', 21);
+            this.spawnShockwave(p.x, p.y - 20, '#fb923c', 330);
+            this.enemies.forEach((e) => {
+              this.spawnExplosion(e.x, e.y - 30, '#fb923c', 36);
+              this.damageEnemy(e, 230, '#fdba74', p);
+            });
+            break;
+        }
+      }
+
+      performMeleeHit(p, range, damage, color, knockback = false) {
+        let hitAny = false;
+        this.enemies.forEach((enemy) => {
+          const dx = enemy.x - p.x;
+          const dy = Math.abs(enemy.y - p.y);
+          const inDir = p.facing === 1 ? dx >= -25 && dx <= range : dx <= 25 && dx >= -range;
+          if (inDir && dy < 72) {
+            hitAny = true;
+            this.damageEnemy(enemy, damage, color, p);
+            if (knockback && enemy.type !== 'boss') {
+              enemy.x += p.facing * 24;
+            }
+          }
+        });
+        if (hitAny) sound.sfxHit();
+      }
+
+      damageEnemy(enemy, amount, color = '#facc15', attacker = null) {
+        if (!enemy || enemy.hp <= 0) return;
+
+        let finalDamage = Math.round(amount);
+        if (enemy.shieldTimer && enemy.shieldTimer > 0) {
+          finalDamage = Math.max(4, Math.round(finalDamage * 0.22));
+          this.addFloatingText(enemy.x, enemy.y - 88, '¡ESCUDO MÍSTICO!', '#4ade80', 13);
+        } else if (enemy.stunTimer && enemy.stunTimer > 0) {
+          finalDamage = Math.round(finalDamage * 1.35);
+        }
+
+        enemy.hp = Math.max(0, enemy.hp - finalDamage);
+        enemy.hitFlash = 0.14;
+        this.totalDamageDealt += finalDamage;
+
+        if (enemy.type === 'boss' && enemy.stunTimer <= 0 && (!enemy.shieldTimer || enemy.shieldTimer <= 0)) {
+          enemy.posture = Math.max(0, enemy.posture - Math.min(18, finalDamage * 0.16));
+          if (enemy.posture <= 0) {
+            enemy.stunTimer = 2.6;
+            enemy.posture = enemy.maxPosture;
+            sound.sfxExplosion();
+            this.shake(0.35, 11);
+            this.spawnShockwave(enemy.x, enemy.y - 45, '#facc15', 190);
+            this.addFloatingText(enemy.x, enemy.y - 115, '💥 ¡POSTURA ROTA! (+35% DAÑO) 💥', '#facc15', 20);
+          }
+        }
+
+        if (attacker) {
+          attacker.energy = Math.min(attacker.maxEnergy, attacker.energy + Math.min(16, finalDamage * 0.25));
+        }
+
+        this.addFloatingText(
+          enemy.x + (Math.random() - 0.5) * 26,
+          enemy.y - 62,
+          `-${finalDamage}`,
+          color,
+          finalDamage >= 50 ? 22 : 16
+        );
+        this.spawnExplosion(enemy.x, enemy.y - 35, color, 7);
+      }
+
+      damagePlayer(p, amount) {
+        if (!p || p.hp <= 0 || p.invulnTimer > 0) return;
+
+        if (p.shieldTimer > 0) {
+          sound.sfxMagnet();
+          this.addFloatingText(p.x, p.y - 78, '¡BLOQUEADO!', '#7dd3fc', 15);
+          this.spawnExplosion(p.x, p.y - 38, '#7dd3fc', 12);
+          return;
+        }
+
+        p.hp = Math.max(0, p.hp - amount);
+        p.invulnTimer = 0.55;
+        sound.sfxHit();
+        this.shake(0.2, 8);
+        this.addFloatingText(p.x, p.y - 72, `-${amount}`, '#ef4444', 18);
+        this.spawnExplosion(p.x, p.y - 35, '#ef4444', 12);
+
+        if (p.hp <= 0) {
+          this.addFloatingText(p.x, p.y - 55, `¡${p.name} CAÍDO!`, '#ef4444', 20);
+        }
+
+        if (this.players.every((pl) => pl.hp <= 0)) {
+          this.finishBattle(false);
+        }
+      }
+
+      findNearestEnemy(x, y) {
+        let best = null;
+        let bestDist = Infinity;
+        for (const e of this.enemies) {
+          if (e.hp <= 0) continue;
+          const d = Math.hypot(e.x - x, e.y - y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = e;
+          }
+        }
+        return best;
+      }
+
+      findNearestLivingPlayer(x, y) {
+        let best = null;
+        let bestDist = Infinity;
+        for (const p of this.players) {
+          if (p.hp <= 0) continue;
+          const d = Math.hypot(p.x - x, p.y - y);
+          if (d < bestDist) {
+            bestDist = d;
+            best = p;
+          }
+        }
+        return best;
+      }
+
+      finishBattle(victory) {
+        this.state = victory ? 'victory' : 'defeat';
+        sound.stopMusic();
+        if (victory) sound.sfxPowerup();
+        else sound.sfxExplosion();
+
+        document.getElementById('touchControls').classList.add('hidden');
+        document.getElementById('endScreen').classList.remove('hidden');
+
+        const v = VILLAINS[this.selectedVillainIndex];
+        const badge = document.getElementById('endBadge');
+        const title = document.getElementById('endTitle');
+        const subtitle = document.getElementById('endSubtitle');
+
+        if (victory) {
+          badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-2 bg-emerald-950 border border-emerald-500 text-emerald-300';
+          badge.textContent = `${v.modeTitle} COMPLETADO`;
+          title.textContent = `¡${v.bossName} DERROTADO!`;
+          title.className = 'font-comic text-4xl sm:text-5xl text-yellow-400 mb-2';
+          subtitle.textContent = `Has salvado ${v.stageName} y derrotado a ${v.bossName}.`;
+        } else {
+          badge.className = 'inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-widest mb-2 bg-red-950 border border-red-500 text-red-300';
+          badge.textContent = 'DERROTA EN BATALLA';
+          title.textContent = `${v.bossName} TRIUNFA`;
+          title.className = 'font-comic text-4xl sm:text-5xl text-red-500 mb-2';
+          subtitle.textContent = '¡Reinténtalo o elige otro héroe o villano para un nuevo duelo!';
+        }
+
+        document.getElementById('endHeroUsed').textContent = this.players.map((p) => p.name).join(' & ');
+        document.getElementById('endDamageDealt').textContent = this.totalDamageDealt;
+        const mins = String(Math.floor(this.elapsedTime / 60)).padStart(2, '0');
+        const secs = String(Math.floor(this.elapsedTime % 60)).padStart(2, '0');
+        document.getElementById('endTimeElapsed').textContent = `${mins}:${secs}`;
+      }
+
+      // ------------------------------------------------------------------------
+      // 8. ACTUALIZACIÓN DE FÍSICA, COMBATE E IA EXCLUSIVA DE CADA JEFE
+      // ------------------------------------------------------------------------
+      update(dt) {
+        this.ashParticles.forEach((a) => {
+          a.x += a.vx * dt;
+          a.y += a.vy * dt;
+          if (a.x < -10) a.x = this.width + 10;
+          if (a.y > this.height + 10) a.y = -10;
+          if (a.y < -10) a.y = this.height + 10;
+        });
+
+        if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+        if (this.state !== 'playing') return;
+
+        this.elapsedTime += dt;
+
+        // Actualizar Jugadores
+        this.players.forEach((p, idx) => {
+          p.animTime += dt;
+          if (p.hp <= 0) {
+            if (this.isCoop) {
+              const ally = this.players.find((other) => other !== p && other.hp > 0);
+              if (ally && Math.hypot(ally.x - p.x, ally.y - p.y) < 58) {
+                p.hp = Math.round(p.maxHp * 0.5);
+                p.invulnTimer = 2.0;
+                sound.sfxPowerup();
+                this.addFloatingText(p.x, p.y - 65, '¡REVIVIDO!', '#4ade80', 20);
+              }
+            }
+            return;
+          }
+
+          if (p.atkTimer > 0) p.atkTimer = Math.max(0, p.atkTimer - dt);
+          if (p.specTimer > 0) p.specTimer = Math.max(0, p.specTimer - dt);
+          if (p.invulnTimer > 0) p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+          if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - dt);
+          if (p.berserkTimer > 0) p.berserkTimer = Math.max(0, p.berserkTimer - dt);
+          if (p.stretchAnim > 0) p.stretchAnim = Math.max(0, p.stretchAnim - dt);
+          if (p.slashAnim > 0) p.slashAnim = Math.max(0, p.slashAnim - dt);
+
+          if ((p.id === 'wolverine' || p.id === 'deadpool') && p.hp < p.maxHp) {
+            p.hp = Math.min(p.maxHp, p.hp + (p.id === 'wolverine' ? 4.5 : 2.5) * dt);
+          }
+
+          let ix = 0, iy = 0;
+          if (idx === 0) {
+            const b1 = this.keybinds.p1;
+            if (this.keys[b1.left] || (!this.isCoop && this.keys['ArrowLeft'])) ix -= 1;
+            if (this.keys[b1.right] || (!this.isCoop && this.keys['ArrowRight'])) ix += 1;
+            if (this.keys[b1.up] || (!this.isCoop && this.keys['ArrowUp'])) iy -= 1;
+            if (this.keys[b1.down] || (!this.isCoop && this.keys['ArrowDown'])) iy += 1;
+            if (Math.abs(this.touchVec.x) > 0.05 || Math.abs(this.touchVec.y) > 0.05) {
+              ix += this.touchVec.x;
+              iy += this.touchVec.y;
+            }
+            if (this.keys[b1.attack] && p.atkTimer <= 0) this.triggerBasicAttack(p);
+          } else {
+            const b2 = this.keybinds.p2;
+            if (this.keys[b2.left]) ix -= 1;
+            if (this.keys[b2.right]) ix += 1;
+            if (this.keys[b2.up]) iy -= 1;
+            if (this.keys[b2.down]) iy += 1;
+            if (Math.abs(this.touchP2Vec.x) > 0.05 || Math.abs(this.touchP2Vec.y) > 0.05) {
+              ix += this.touchP2Vec.x;
+              iy += this.touchP2Vec.y;
+            }
+            if ((this.keys[b2.attack] || this.keys['Digit1'] || this.keys['Numpad1']) && p.atkTimer <= 0) this.triggerBasicAttack(p);
+          }
+
+          p.isMoving = (Math.hypot(ix, iy) > 0.05);
+          if (p.isMoving) {
+            const len = Math.hypot(ix, iy);
+            if (len > 1) { ix /= len; iy /= len; }
+            const speedMult = p.berserkTimer > 0 ? 1.35 : 1.0;
+            p.x += ix * p.speed * speedMult * dt;
+            p.y += iy * p.speed * 0.82 * speedMult * dt;
+            if (Math.abs(ix) > 0.12) p.facing = ix > 0 ? 1 : -1;
+
+            if (p.id === 'humantorch' && Math.random() < 0.55) {
+              this.particles.push({ x: p.x, y: p.y - 34, vx: -p.facing * 45, vy: -35, size: 5.5, color: '#f97316', life: 0.3, maxLife: 0.3 });
+            }
+          }
+
+          p.x = Math.max(38, Math.min(this.width - 38, p.x));
+          p.y = Math.max(this.groundMinY, Math.min(this.groundMaxY, p.y));
+        });
+
+        // Clones de Loki
+        for (let i = this.allies.length - 1; i >= 0; i--) {
+          const clone = this.allies[i];
+          clone.life -= dt;
+          clone.atkTimer -= dt;
+          if (clone.life <= 0) {
+            this.allies.splice(i, 1);
+            continue;
+          }
+          const target = this.findNearestEnemy(clone.x, clone.y);
+          if (target) {
+            clone.facing = target.x >= clone.x ? 1 : -1;
+            if (clone.atkTimer <= 0) {
+              clone.atkTimer = 0.8;
+              this.projectiles.push({ owner: this.players[0], kind: 'scepter', x: clone.x + clone.facing * 20, y: clone.y - 44, vx: clone.facing * 640, vy: 0, radius: 9, damage: 16, color: '#4ade80', life: 1.2 });
+            }
+          }
+        }
+
+        // Enemigos y Jefe
+        for (let i = this.enemies.length - 1; i >= 0; i--) {
+          const e = this.enemies[i];
+          e.animTime += dt;
+          if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
+          if (e.slowTimer > 0) e.slowTimer = Math.max(0, e.slowTimer - dt);
+
+          if (e.hp <= 0) {
+            sound.sfxExplosion();
+            this.spawnExplosion(e.x, e.y - 42, e.color, 38);
+            this.enemies.splice(i, 1);
+            if (e.type === 'boss') {
+              this.finishBattle(true);
+              return;
+            }
+            continue;
+          }
+
+          const targetP = this.findNearestLivingPlayer(e.x, e.y);
+          if (!targetP) continue;
+
+          const dx = targetP.x - e.x;
+          const dy = targetP.y - e.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (e.villainIdx !== 3 || e.type !== 'boss') {
+            e.facing = dx >= 0 ? 1 : -1;
+          }
+
+          const slowMult = e.slowTimer > 0 ? 0.45 : 1.0;
+
+          if (e.type === 'minion') {
+            const d = DIFFICULTIES[this.difficultyKey];
+            if (dist > 175) {
+              e.x += (dx / dist) * e.speed * slowMult * dt;
+              e.y += (dy / dist) * e.speed * 0.78 * slowMult * dt;
+            }
+            e.atkTimer -= dt * slowMult;
+            if (e.atkTimer <= 0) {
+              e.atkTimer = (1.65 + Math.random() * 0.7) * d.cdMult;
+              sound.sfxLaser();
+              this.projectiles.push({
+                owner: 'enemy',
+                kind: 'enemy_bolt',
+                x: e.x + e.facing * 20,
+                y: e.y - 40,
+                vx: (dx / dist) * 395,
+                vy: (dy / dist) * 395,
+                radius: 9,
+                damage: Math.round((14 + e.villainIdx * 3) * d.dmgMult),
+                color: e.color,
+                life: 2.2
+              });
+            }
+          } else if (e.type === 'boss') {
+            this.updateBossAI(e, targetP, dx, dy, dist, dt, slowMult);
+          }
+        }
+
+        if (this.wave === 1 && this.enemies.length === 0) {
+          this.spawnVillainBoss();
+        }
+
+        // Proyectiles
+        for (let i = this.projectiles.length - 1; i >= 0; i--) {
+          const proj = this.projectiles[i];
+          proj.x += proj.vx * dt;
+          proj.y += proj.vy * dt;
+          proj.life -= dt;
+
+          if (proj.boomerang && proj.life < 0.68 && proj.owner) {
+            const dx = proj.owner.x - proj.x;
+            const dy = (proj.owner.y - 44) - proj.y;
+            const d = Math.hypot(dx, dy) || 1;
+            proj.vx = (dx / d) * 760;
+            proj.vy = (dy / d) * 760;
+            if (d < 28) {
+              this.projectiles.splice(i, 1);
+              continue;
+            }
+          }
+
+          if (proj.life <= 0 || proj.x < -60 || proj.x > this.width + 60 || proj.y > this.height + 60) {
+            this.projectiles.splice(i, 1);
+            continue;
+          }
+
+          if (proj.owner !== 'enemy') {
+            let hit = false;
+            for (const enemy of this.enemies) {
+              const hitRadius = enemy.type === 'boss' && enemy.villainIdx === 3 ? 72 : 30;
+              if (Math.hypot(proj.x - enemy.x, proj.y - (enemy.y - 40)) < proj.radius + hitRadius) {
+                hit = true;
+                this.damageEnemy(enemy, proj.damage, proj.color, proj.owner);
+                if (proj.webSlow) enemy.slowTimer = 2.8;
+                if (proj.explosive) {
+                  sound.sfxExplosion();
+                  this.spawnExplosion(proj.x, proj.y, proj.color, 18);
+                  this.enemies.forEach((other) => {
+                    if (other !== enemy && Math.hypot(other.x - proj.x, other.y - 40 - proj.y) < 88) {
+                      this.damageEnemy(other, Math.round(proj.damage * 0.65), proj.color, proj.owner);
+                    }
+                  });
+                }
+                break;
+              }
+            }
+            if (hit) {
+              this.projectiles.splice(i, 1);
+            }
+          } else {
+            for (const pl of this.players) {
+              if (pl.hp <= 0) continue;
+              if (Math.hypot(proj.x - pl.x, proj.y - (pl.y - 40)) < proj.radius + 22) {
+                if (pl.shieldTimer > 0) {
+                  proj.owner = pl;
+                  proj.vx = -proj.vx * 1.25;
+                  proj.vy = -proj.vy * 1.25;
+                  proj.damage *= 2;
+                  proj.color = '#7dd3fc';
+                  sound.sfxMagnet();
+                  this.addFloatingText(pl.x, pl.y - 78, '¡PROYECTIL DEVUELTO!', '#7dd3fc', 15);
+                } else {
+                  this.damagePlayer(pl, proj.damage);
+                  this.projectiles.splice(i, 1);
+                }
+                break;
+              }
+            }
+          }
+        }
+
+        // Peligros en suelo (Zonas rojas/cósmicas telegráficas antes de impacto devastador)
+        for (let i = this.hazards.length - 1; i >= 0; i--) {
+          const h = this.hazards[i];
+          h.timer -= dt;
+          if (h.timer <= 0) {
+            sound.sfxExplosion();
+            this.shake(0.3, 11);
+            this.spawnExplosion(h.x, h.y, h.color, 34);
+            this.spawnShockwave(h.x, h.y, h.color, h.radius * 1.15);
+            this.players.forEach((p) => {
+              if (p.hp > 0 && Math.hypot(p.x - h.x, p.y - h.y) < h.radius) {
+                this.damagePlayer(p, h.damage);
+              }
+            });
+            this.hazards.splice(i, 1);
+          }
+        }
+
+        // Agujeros Negros Gravitacionales de Galactus
+        for (let i = this.blackHoles.length - 1; i >= 0; i--) {
+          const bh = this.blackHoles[i];
+          bh.life -= dt;
+          bh.angle += dt * 6;
+          this.players.forEach((p) => {
+            if (p.hp <= 0) return;
+            const d = Math.hypot(bh.x - p.x, bh.y - p.y) || 1;
+            if (d < 290) {
+              const pull = (1 - d / 290) * 195 * dt;
+              p.x += ((bh.x - p.x) / d) * pull;
+              p.y += ((bh.y - p.y) / d) * pull * 0.85;
+              if (d < 46) {
+                this.damagePlayer(p, bh.damage);
+              }
+            }
+          });
+          if (bh.life <= 0) {
+            this.spawnExplosion(bh.x, bh.y, '#d946ef', 28);
+            this.blackHoles.splice(i, 1);
+          }
+        }
+
+        // Post-imágenes de teletransporte de Doctor Doom
+        for (let i = this.afterimages.length - 1; i >= 0; i--) {
+          this.afterimages[i].life -= dt;
+          if (this.afterimages[i].life <= 0) this.afterimages.splice(i, 1);
+        }
+
+        for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+          const sw = this.shockwaves[i];
+          sw.life -= dt;
+          sw.radius += ((sw.maxRadius - sw.radius) * 8) * dt;
+          if (sw.life <= 0) this.shockwaves.splice(i, 1);
+        }
+
+        for (let i = this.beams.length - 1; i >= 0; i--) {
+          this.beams[i].life -= dt;
+          if (this.beams[i].life <= 0) this.beams.splice(i, 1);
+        }
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const pt = this.particles[i];
+          pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+          if (pt.life <= 0) this.particles.splice(i, 1);
+        }
+        for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = this.floatingTexts[i];
+          ft.y += ft.vy * dt; ft.life -= dt;
+          if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+        }
+
+        this.updateHUD();
+      }
+
+      updateBossAI(e, targetP, dx, dy, dist, dt, slowMult) {
+        const d = DIFFICULTIES[this.difficultyKey];
+        if (e.shieldTimer > 0) e.shieldTimer = Math.max(0, e.shieldTimer - dt);
+        if (e.mouthOpen > 0) e.mouthOpen = Math.max(0, e.mouthOpen - dt);
+
+        if (e.stunTimer > 0) {
+          e.stunTimer = Math.max(0, e.stunTimer - dt);
+          return;
+        }
+
+        // Transición a Fase 2 Furiosa (< 60% HP)
+        if (e.phase === 1 && e.hp < e.maxHp * 0.6) {
+          e.phase = 2;
+          e.speed *= 1.22;
+          sound.sfxExplosion();
+          this.shake(0.5, 14);
+          this.spawnShockwave(e.x, e.y - 45, e.color, 260);
+          const p2Quotes = [
+            '⚡ FASE 2: ¡ARRODILLAOS ANTE DOOM! ⚡',
+            '⚡ FASE 2: ¡EVOLUCIÓN DE VIBRANIUM! ⚡',
+            '⚡ FASE 2: ¡CASCO DESTRUIDO! ¡IRA TITÁNICA! ⚡',
+            '⚡ FASE 2: ¡HAMBRE CÓSMICA DESATADA! ⚡'
+          ];
+          this.addFloatingText(e.x, e.y - 115, p2Quotes[e.villainIdx], '#facc15', 22);
+        }
+
+        // Transición a Fase 3 Apocalíptica (< 30% HP)
+        if (e.phase === 2 && e.hp < e.maxHp * 0.3) {
+          e.phase = 3;
+          e.speed *= 1.2;
+          sound.sfxMegaBeam();
+          this.shake(0.75, 18);
+          this.spawnShockwave(e.x, e.y - 45, '#ef4444', 340);
+          const p3Quotes = [
+            '🔥 FASE 3 APOCALÍPTICA: ¡VOLUNTAD SUPREMA DE DOOM! 🔥',
+            '🔥 FASE 3 APOCALÍPTICA: ¡EXTINCIÓN TOTAL! 🔥',
+            '🔥 FASE 3 APOCALÍPTICA: ¡SOY INEVITABLE! 🔥',
+            '🔥 FASE 3 APOCALÍPTICA: ¡DEVORADOR DE MUNDOS! 🔥'
+          ];
+          this.addFloatingText(this.width * 0.5, this.height * 0.26, p3Quotes[e.villainIdx], '#ef4444', 24);
+        }
+
+        // Movimiento y manos flotantes de Galactus
+        if (e.villainIdx === 3) {
+          e.x = this.width - 155;
+          e.y += Math.sin(e.animTime * (1.4 + e.phase * 0.35)) * 110 * dt * slowMult;
+          e.y = Math.max(this.groundMinY + 35, Math.min(this.groundMaxY - 10, e.y));
+
+          // Manos cósmicas independientes
+          [e.leftHand, e.rightHand].forEach((hand, hIdx) => {
+            const targetX = hIdx === 0 ? targetP.x + 85 : targetP.x - 85;
+            const targetY = targetP.y + (hIdx === 0 ? -35 : 35);
+            hand.x += (targetX - hand.x) * (1.8 + e.phase * 0.4) * dt * slowMult;
+            hand.y += (targetY - hand.y) * (1.8 + e.phase * 0.4) * dt * slowMult;
+            hand.slamTimer -= dt * slowMult;
+            if (hand.slamTimer <= 0) {
+              hand.slamTimer = (3.4 - e.phase * 0.45) * d.cdMult;
+              this.hazards.push({
+                x: Math.max(70, Math.min(this.width - 230, hand.x)),
+                y: Math.max(this.groundMinY, Math.min(this.groundMaxY, hand.y)),
+                radius: 68,
+                maxTimer: 1.0,
+                timer: 1.0,
+                damage: Math.round(24 * d.dmgMult),
+                color: '#ef4444',
+                label: '¡IMPACTO CÓSMICO!'
+              });
+            }
+          });
+        } else {
+          if (dist > 225) {
+            e.x += (dx / dist) * e.speed * dt * slowMult;
+            e.y += (dy / dist) * e.speed * 0.85 * dt * slowMult;
+          } else if (dist < 120) {
+            e.x -= (dx / dist) * e.speed * 0.85 * dt * slowMult;
+          } else {
+            e.y += Math.sin(e.animTime * (2.4 + e.phase * 0.5)) * 105 * dt * slowMult;
+          }
+          e.x = Math.max(65, Math.min(this.width - 65, e.x));
+          e.y = Math.max(this.groundMinY, Math.min(this.groundMaxY, e.y));
+        }
+
+        // 1) Ráfagas de ataques principales
+        e.atkTimer -= dt * slowMult;
+        if (e.atkTimer <= 0) {
+          e.atkTimer = (e.phase === 3 ? 0.95 : (e.phase === 2 ? 1.25 : 1.55)) * d.cdMult;
+          e.mouthOpen = 0.35;
+          sound.sfxLaser();
+          const baseAng = Math.atan2(dy, dx);
+          const spread = e.phase === 3 ? [-0.34, -0.17, 0, 0.17, 0.34]
+            : (e.phase === 2 ? [-0.24, 0, 0.24] : [-0.14, 0.14]);
+          const boltSpeed = 450 + e.phase * 38;
+          const boltDmg = Math.round((16 + e.villainIdx * 3 + e.phase * 3) * d.dmgMult);
+
+          spread.forEach((off) => {
+            const ang = baseAng + off;
+            this.projectiles.push({
+              owner: 'enemy',
+              kind: 'boss_bolt',
+              x: e.x - 32,
+              y: e.y - 54,
+              vx: Math.cos(ang) * boltSpeed,
+              vy: Math.sin(ang) * boltSpeed,
+              radius: 13,
+              damage: boltDmg,
+              color: e.villainIdx === 2 ? e.activeGem : e.color,
+              life: 2.6
+            });
+          });
+        }
+
+        // 2) Ataques telegráficos de área (Zonas rojas de peligro en el suelo)
+        e.telegraphTimer -= dt * slowMult;
+        if (e.telegraphTimer <= 0) {
+          e.telegraphTimer = (e.phase === 3 ? 2.4 : 3.4) * d.cdMult;
+          const zones = e.phase === 3 ? 3 : (e.phase === 2 ? 2 : 1);
+          for (let z = 0; z < zones; z++) {
+            const zx = Math.max(75, Math.min(this.width - 180, targetP.x + (z - (zones - 1) / 2) * 145 + (Math.random() - 0.5) * 50));
+            const zy = Math.max(this.groundMinY, Math.min(this.groundMaxY, targetP.y + (Math.random() - 0.5) * 70));
+            this.hazards.push({
+              x: zx,
+              y: zy,
+              radius: 74,
+              maxTimer: 1.15,
+              timer: 1.15,
+              damage: Math.round((24 + e.phase * 4) * d.dmgMult),
+              color: '#ef4444'
+            });
+          }
+        }
+
+        // 3) Mecánicas únicas y complejas de cada Villano
+        e.specialTimer -= dt * slowMult;
+        if (e.specialTimer <= 0) {
+          e.specialTimer = (e.phase === 3 ? 3.8 : (e.phase === 2 ? 4.8 : 5.8)) * d.cdMult;
+
+          if (e.villainIdx === 0) {
+            // DOCTOR DOOM: Teletransporte con post-imagen + Escudo Místico + Círculo Rúnico Explosivo
+            this.afterimages.push({ x: e.x, y: e.y, facing: e.facing, life: 0.65, maxLife: 0.65 });
+            sound.sfxTeleport();
+            e.x = Math.max(120, Math.min(this.width - 120, targetP.x + (targetP.x > this.width * 0.5 ? -210 : 210)));
+            e.y = targetP.y;
+            e.shieldTimer = 2.4;
+            this.spawnShockwave(e.x, e.y - 45, '#22c55e', 180);
+            this.addFloatingText(e.x, e.y - 102, '¡CÍRCULO RÚNICO Y ESCUDO DE DOOM!', '#4ade80', 17);
+            this.hazards.push({
+              x: targetP.x,
+              y: targetP.y,
+              radius: 92,
+              maxTimer: 1.05,
+              timer: 1.05,
+              damage: Math.round(28 * d.dmgMult),
+              color: '#22c55e'
+            });
+          } else if (e.villainIdx === 1) {
+            // ULTRÓN: Láser Orbital de Barrido + Descarga EMP + Centinelas
+            sound.sfxMegaBeam();
+            e.mouthOpen = 0.7;
+            this.beams.push({ x: e.x - 24, y: e.y - 68, facing: e.facing, color: '#ef4444', coreColor: '#fef08a', width: 44, life: 0.55, maxLife: 0.55 });
+            this.spawnShockwave(e.x, e.y - 45, '#ef4444', 260);
+            this.addFloatingText(e.x, e.y - 102, '¡LÁSER ORBITAL Y PULSO EMP!', '#f87171', 17);
+            if (Math.abs(targetP.y - e.y) < 75) {
+              this.damagePlayer(targetP, Math.round(22 * d.dmgMult));
+            }
+            if (this.enemies.length < 3) {
+              this.enemies.push({
+                type: 'minion', villainIdx: 1, name: 'Centinela Ultrón', color: '#ef4444',
+                x: e.x - 90, y: e.y + 35, hp: Math.round(95 * d.hpMult), maxHp: Math.round(95 * d.hpMult),
+                speed: 160 * d.spdMult, facing: -1, atkTimer: 0.9, slowTimer: 0, hitFlash: 0, animTime: 0
+              });
+            }
+          } else if (e.villainIdx === 2) {
+            // THANOS: Rotación de las 6 Gemas del Infinito
+            const gemPool = [
+              { name: 'GEMA DEL PODER', color: '#a855f7' },
+              { name: 'GEMA DEL ESPACIO', color: '#38bdf8' },
+              { name: 'GEMA DE LA REALIDAD', color: '#ef4444' },
+              { name: 'GEMA DEL TIEMPO', color: '#22c55e' }
+            ];
+            const chosen = gemPool[Math.floor(Math.random() * gemPool.length)];
+            e.activeGem = chosen.color;
+            sound.sfxExplosion();
+            this.spawnShockwave(e.x, e.y - 45, chosen.color, 265);
+            this.addFloatingText(e.x, e.y - 108, `💎 ¡${chosen.name}! 💎`, chosen.color, 19);
+
+            if (chosen.color === '#22c55e') {
+              this.players.forEach((pl) => {
+                if (pl.hp > 0) {
+                  pl.x -= pl.facing * 20;
+                  this.addFloatingText(pl.x, pl.y - 75, '¡TIEMPO RALENTIZADO!', '#4ade80', 14);
+                }
+              });
+            }
+            for (let m = 0; m < 3 + e.phase; m++) {
+              this.hazards.push({
+                x: Math.max(70, Math.min(this.width - 70, targetP.x + (m - 1.5) * 125)),
+                y: Math.max(this.groundMinY, Math.min(this.groundMaxY, targetP.y + (Math.random() - 0.5) * 85)),
+                radius: 75,
+                maxTimer: 1.05,
+                timer: 1.05,
+                damage: Math.round(28 * d.dmgMult),
+                color: chosen.color
+              });
+            }
+          } else if (e.villainIdx === 3) {
+            // GALACTUS: Rayo Cósmico Ocular + Agujero Negro Gravitacional
+            sound.sfxMegaBeam();
+            this.beams.push({ x: e.x - 45, y: e.y - 135, facing: -1, color: '#d946ef', coreColor: '#fdf4ff', width: 68, life: 0.75, maxLife: 0.75 });
+            if (Math.abs(targetP.y - (e.y - 80)) < 90) {
+              this.damagePlayer(targetP, Math.round(26 * d.dmgMult));
+            }
+            this.blackHoles.push({
+              x: Math.max(150, Math.min(this.width - 280, targetP.x - 60)),
+              y: targetP.y,
+              angle: 0,
+              life: 3.4,
+              damage: Math.round(14 * d.dmgMult)
+            });
+            this.addFloatingText(e.x - 70, e.y - 165, '🌌 ¡AGUJERO NEGRO Y RAYO CÓSMICO! 🌌', '#e879f9', 19);
+          }
+        }
+      }
+
+      updateHUD() {
+        const p1 = this.players[0];
+        if (p1) {
+          document.getElementById('hudP1HpText').textContent = `${Math.ceil(p1.hp)}/${p1.maxHp}`;
+          document.getElementById('hudP1HpBar').style.width = `${(p1.hp / p1.maxHp) * 100}%`;
+          const ePct = Math.min(100, (p1.energy / p1.maxEnergy) * 100);
+          document.getElementById('hudP1EnergyBar').style.width = `${ePct}%`;
+          document.getElementById('hudP1UltReady').classList.toggle('hidden', ePct < 100);
+          document.getElementById('hudP1SpecLabel').textContent = p1.specTimer > 0 ? `Esp [X]: ${p1.specTimer.toFixed(1)}s` : 'Esp [X]: ¡LISTO!';
+        }
+
+        const p2 = this.players[1];
+        if (p2) {
+          document.getElementById('hudP2HpText').textContent = `${Math.ceil(p2.hp)}/${p2.maxHp}`;
+          document.getElementById('hudP2HpBar').style.width = `${(p2.hp / p2.maxHp) * 100}%`;
+          const ePct2 = Math.min(100, (p2.energy / p2.maxEnergy) * 100);
+          document.getElementById('hudP2EnergyBar').style.width = `${ePct2}%`;
+          document.getElementById('hudP2UltReady').classList.toggle('hidden', ePct2 < 100);
+          document.getElementById('hudP2SpecLabel').textContent = p2.specTimer > 0 ? `Esp [M/2]: ${p2.specTimer.toFixed(1)}s` : 'Esp [M/2]: ¡LISTO!';
+        }
+
+        const v = VILLAINS[this.selectedVillainIndex];
+        const enemyTitle = document.getElementById('hudEnemyTitle');
+        const enemyHpText = document.getElementById('hudEnemyHpText');
+        const enemyHpBar = document.getElementById('hudEnemyHpBar');
+        const bossStatus = document.getElementById('hudBossStatus');
+
+        if (this.wave === 1) {
+          enemyTitle.textContent = `${v.modeTitle} • ${v.stageName}`;
+          enemyHpText.textContent = `${this.enemies.length} Enemigos`;
+          const totalHp = this.enemies.reduce((a, b) => a + b.hp, 0);
+          const maxTotal = (this.isCoop ? 4 : 3) * v.minionHp;
+          enemyHpBar.style.width = `${Math.max(0, (totalHp / maxTotal) * 100)}%`;
+          bossStatus.textContent = `Vanguardia de ${v.bossName} • Límpiala para enfrentar al Jefe`;
+        } else if (this.boss) {
+          enemyTitle.textContent = `👑 ${this.boss.name} [FASE ${this.boss.phase}/3]`;
+          enemyHpText.textContent = `${Math.ceil(this.boss.hp)} / ${this.boss.maxHp}`;
+          enemyHpBar.style.width = `${(this.boss.hp / this.boss.maxHp) * 100}%`;
+          const phaseDesc = this.boss.phase === 3 ? '🔥 ¡MODO APOCALÍPTICO!'
+            : (this.boss.phase === 2 ? '⚡ ¡FURIA DESATADA!' : `${v.stageName} • Postura: ${Math.round(this.boss.posture)}%`);
+          bossStatus.textContent = this.boss.stunTimer > 0 ? '💥 ¡ATURDIDO! ¡ATACAD AHORA!' : phaseDesc;
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 9. RENDERIZADO DE ESCENARIOS EXCLUSIVOS
+      // ------------------------------------------------------------------------
+      render() {
+        const ctx = this.ctx;
+        const v = VILLAINS[this.selectedVillainIndex] || VILLAINS[0];
+        ctx.save();
+
+        if (this.shakeTime > 0) {
+          ctx.translate((Math.random() - 0.5) * this.shakeIntensity, (Math.random() - 0.5) * this.shakeIntensity);
+        }
+
+        // Cielo temático
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, this.groundMinY);
+        skyGrad.addColorStop(0, v.skyColors[0]);
+        skyGrad.addColorStop(0.4, v.skyColors[1]);
+        skyGrad.addColorStop(0.8, v.skyColors[2]);
+        skyGrad.addColorStop(1, v.skyColors[3]);
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, this.width, this.height);
+
+        // Detalles celestes por villano
+        if (this.selectedVillainIndex === 0) {
+          if (Math.sin(performance.now() * 0.004) > 0.94) {
+            ctx.strokeStyle = 'rgba(74, 222, 128, 0.55)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(this.width * 0.65, 0);
+            ctx.lineTo(this.width * 0.62, 85);
+            ctx.lineTo(this.width * 0.67, 130);
+            ctx.lineTo(this.width * 0.63, this.groundMinY);
+            ctx.stroke();
+          }
+        } else if (this.selectedVillainIndex === 2) {
+          ctx.fillStyle = 'rgba(251, 191, 36, 0.25)';
+          ctx.beginPath();
+          ctx.arc(this.width * 0.72, this.groundMinY * 0.36, 72, 0.2, Math.PI * 1.85);
+          ctx.fill();
+        } else if (this.selectedVillainIndex === 3) {
+          const earthGrad = ctx.createRadialGradient(this.width * 0.78, this.groundMinY * 0.35, 10, this.width * 0.78, this.groundMinY * 0.35, 85);
+          earthGrad.addColorStop(0, '#38bdf8');
+          earthGrad.addColorStop(0.65, '#1d4ed8');
+          earthGrad.addColorStop(1, 'rgba(29, 78, 216, 0)');
+          ctx.fillStyle = earthGrad;
+          ctx.beginPath();
+          ctx.arc(this.width * 0.78, this.groundMinY * 0.35, 85, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Siluetas de estructuras / ruinas del escenario
+        this.bgStructures.forEach((b) => {
+          if (b.x > this.width + 60) return;
+          const topY = this.groundMinY - b.h;
+          ctx.fillStyle = '#0c0a14';
+          ctx.beginPath();
+          ctx.moveTo(b.x, this.groundMinY);
+          ctx.lineTo(b.x, topY + b.jagged[0]);
+          ctx.lineTo(b.x + b.w * 0.33, topY + b.jagged[1]);
+          ctx.lineTo(b.x + b.w * 0.66, topY + b.jagged[2]);
+          ctx.lineTo(b.x + b.w, topY + b.jagged[3]);
+          ctx.lineTo(b.x + b.w, this.groundMinY);
+          ctx.closePath();
+          ctx.fill();
+
+          b.windows.forEach((win) => {
+            if (win.wy < b.h - 25) {
+              ctx.fillStyle = win.lit ? `${v.accentColor}44` : '#1e293b';
+              ctx.fillRect(b.x + win.wx, topY + win.wy, 6, 9);
+            }
+          });
+        });
+
+        // Suelo del campo de batalla
+        const groundGrad = ctx.createLinearGradient(0, this.groundMinY, 0, this.height);
+        groundGrad.addColorStop(0, v.groundColors[0]);
+        groundGrad.addColorStop(0.5, v.groundColors[1]);
+        groundGrad.addColorStop(1, v.groundColors[2]);
+        ctx.fillStyle = groundGrad;
+        ctx.fillRect(0, this.groundMinY, this.width, this.height - this.groundMinY);
+
+        ctx.strokeStyle = `${v.accentColor}55`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, this.groundMinY);
+        ctx.lineTo(this.width, this.groundMinY);
+        ctx.stroke();
+
+        // Ondas de choque
+        this.shockwaves.forEach((sw) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+          ctx.strokeStyle = sw.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.ellipse(sw.x, sw.y, sw.radius, sw.radius * 0.45, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Zonas de peligro telegráficas
+        this.hazards.forEach((h) => {
+          ctx.save();
+          const progress = 1 - Math.max(0, h.timer / (h.maxTimer || 1.15));
+          ctx.strokeStyle = h.color;
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.ellipse(h.x, h.y, h.radius, h.radius * 0.45, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = h.color + '55';
+          ctx.beginPath();
+          ctx.ellipse(h.x, h.y, h.radius * progress, h.radius * 0.45 * progress, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          const dropY = h.y - h.timer * 480;
+          ctx.fillStyle = h.color;
+          ctx.shadowColor = h.color;
+          ctx.shadowBlur = 14;
+          ctx.beginPath();
+          ctx.arc(h.x, dropY, 26, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        // Agujeros Negros Gravitacionales de Galactus
+        this.blackHoles.forEach((bh) => {
+          ctx.save();
+          ctx.translate(bh.x, bh.y);
+          ctx.rotate(bh.angle);
+          const grad = ctx.createRadialGradient(0, 0, 6, 0, 0, 58);
+          grad.addColorStop(0, '#000000');
+          grad.addColorStop(0.55, '#581c87');
+          grad.addColorStop(0.85, '#e879f9');
+          grad.addColorStop(1, 'rgba(232, 121, 249, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, 58, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#fdf4ff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 52, 18, 0.4, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Post-imágenes de Doctor Doom
+        this.afterimages.forEach((ai) => {
+          ctx.save();
+          ctx.globalAlpha = (ai.life / ai.maxLife) * 0.45;
+          ctx.translate(ai.x, ai.y);
+          ctx.scale(ai.facing * 1.42, 1.42);
+          ctx.fillStyle = '#22c55e';
+          ctx.fillRect(-16, -65, 32, 65);
+          ctx.restore();
+        });
+
+        // Ordenar entidades por Y
+        const renderList = [];
+        this.players.forEach((p) => renderList.push({ y: p.y, kind: 'player', obj: p }));
+        this.allies.forEach((a) => renderList.push({ y: a.y, kind: 'ally', obj: a }));
+        this.enemies.forEach((e) => renderList.push({ y: e.y, kind: 'enemy', obj: e }));
+        renderList.sort((a, b) => a.y - b.y);
+
+        renderList.forEach((item) => {
+          if (item.kind === 'player') this.drawHeroicCharacter(ctx, item.obj);
+          else if (item.kind === 'ally') this.drawLokiClone(ctx, item.obj);
+          else this.drawHeroicVillain(ctx, item.obj);
+        });
+
+        // Proyectiles
+        this.projectiles.forEach((proj) => {
+          ctx.save();
+          ctx.fillStyle = proj.color;
+          ctx.shadowColor = proj.color;
+          ctx.shadowBlur = 12;
+
+          if (proj.kind === 'optic' || proj.kind === 'repulsor') {
+            ctx.fillRect(proj.x - 18, proj.y - 4, 36, 8);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(proj.x - 12, proj.y - 2, 24, 4);
+          } else if (proj.kind === 'card') {
+            ctx.translate(proj.x, proj.y);
+            ctx.rotate(performance.now() * 0.025);
+            ctx.fillStyle = '#fdf4ff';
+            ctx.fillRect(-9, -6, 18, 12);
+            ctx.strokeStyle = '#d946ef';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(-9, -6, 18, 12);
+          } else if (proj.kind === 'cap_shield') {
+            ctx.translate(proj.x, proj.y);
+            ctx.rotate(performance.now() * 0.035);
+            ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
+          } else if (proj.kind === 'mjolnir') {
+            ctx.translate(proj.x, proj.y);
+            ctx.rotate(performance.now() * 0.04);
+            ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-11, -8, 22, 16);
+            ctx.fillStyle = '#78350f'; ctx.fillRect(-2.5, 8, 5, 11);
+          } else if (proj.kind === 'web') {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.moveTo(proj.x - 18, proj.y); ctx.lineTo(proj.x + 14, proj.y); ctx.stroke();
+            ctx.beginPath(); ctx.arc(proj.x + 8, proj.y, 7, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+
+        // Rayos Continuos / Mega Haz
+        this.beams.forEach((b) => {
+          ctx.save();
+          ctx.globalAlpha = b.life / b.maxLife;
+          const endX = b.facing === 1 ? this.width : 0;
+          const halfW = (b.width || 68) / 2;
+          ctx.fillStyle = b.color;
+          ctx.shadowColor = b.color;
+          ctx.shadowBlur = 24;
+          ctx.fillRect(b.x, b.y - halfW, endX - b.x, halfW * 2);
+          ctx.fillStyle = b.coreColor;
+          ctx.fillRect(b.x, b.y - halfW * 0.42, endX - b.x, halfW * 0.84);
+          ctx.restore();
+        });
+
+        // Partículas y Ceniza
+        this.particles.forEach((pt) => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        this.ashParticles.forEach((a) => {
+          ctx.fillStyle = `${v.accentColor}55`;
+          ctx.fillRect(a.x, a.y, a.size, a.size);
+        });
+
+        // Textos Flotantes
+        this.floatingTexts.forEach((ft) => {
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, ft.life * 1.4);
+          ctx.font = `bold ${ft.size}px 'Bangers', sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#060409';
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        });
+
+        ctx.restore();
+      }
+
+      // ------------------------------------------------------------------------
+      // 10. DIBUJO HEROICO ARTICULADO DE LOS 15 HÉROES
+      // ------------------------------------------------------------------------
+      drawHeroicCharacter(ctx, p) {
+        ctx.save();
+
+        if (p.hp <= 0) {
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, 34, 12, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = "bold 13px 'Chakra Petch'";
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fca5a5';
+          ctx.fillText(`P${p.playerIndex} CAÍDO (Acércate para revivir)`, p.x, p.y - 16);
+          ctx.restore();
+          return;
+        }
+
+        const isFlying = (p.id === 'magneto' || p.id === 'ironman' || p.id === 'humantorch');
+        const walkCycle = p.isMoving ? Math.sin(p.animTime * 14) : 0;
+        const bob = isFlying
+          ? Math.sin(p.animTime * 4.5) * 6 - 10
+          : Math.abs(walkCycle) * 3;
+
+        // Sombra en suelo
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y, 26, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Aura de poder sutil
+        ctx.fillStyle = p.color + '1c';
+        ctx.beginPath();
+        ctx.ellipse(p.x, p.y - 42 - bob, 28, 42, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (this.isCoop) {
+          ctx.font = "bold 11px 'Chakra Petch'";
+          ctx.textAlign = 'center';
+          ctx.fillStyle = p.playerIndex === 1 ? '#38bdf8' : '#fb7185';
+          ctx.fillText(`P${p.playerIndex}`, p.x, p.y - 96 - bob);
+        }
+
+        if (p.invulnTimer > 0 && Math.floor(p.invulnTimer * 20) % 2 === 0) {
+          ctx.globalAlpha = 0.55;
+        }
+        if (p.id === 'invisiblewoman' && p.shieldTimer > 0) {
+          ctx.globalAlpha = 0.45;
+        }
+
+        ctx.translate(p.x, p.y - bob);
+        const bodyScale = p.id === 'thing' ? 1.24 : 1.0;
+        ctx.scale(p.facing * bodyScale, bodyScale);
+
+        // --- CAPAS DINÁMICAS (Magneto, Thor, Loki, Gambito) ---
+        if (p.id === 'magneto' || p.id === 'thor' || p.id === 'loki' || p.id === 'gambito') {
+          const capeColor = p.id === 'magneto' ? '#7e22ce'
+            : (p.id === 'thor' ? '#dc2626'
+              : (p.id === 'loki' ? '#15803d' : '#78350f'));
+          const wave = Math.sin(p.animTime * 7) * 6;
+          ctx.fillStyle = capeColor;
+          ctx.beginPath();
+          ctx.moveTo(-6, -58);
+          ctx.quadraticCurveTo(-28, -32 + wave, -36 - wave, -4);
+          ctx.lineTo(-10, -4);
+          ctx.lineTo(6, -24);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // --- COLA PRENSIL (Nightcrawler) ---
+        if (p.id === 'nightcrawler') {
+          const tailWag = Math.sin(p.animTime * 8) * 6;
+          ctx.strokeStyle = '#312e81';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-8, -26);
+          ctx.quadraticCurveTo(-34, -38 + tailWag, -26, -62);
+          ctx.stroke();
+          ctx.fillStyle = '#312e81';
+          ctx.beginPath();
+          ctx.moveTo(-26, -62);
+          ctx.lineTo(-33, -69);
+          ctx.lineTo(-20, -67);
+          ctx.fill();
+        }
+
+        // --- PIERNAS ARTICULADAS CON MUSCULATURA Y BOTAS ---
+        const legColor = p.id === 'thing' ? '#1d4ed8'
+          : (p.id === 'deadpool' ? '#18181b'
+            : (p.id === 'wolverine' ? '#1d4ed8' : p.suitColor));
+        const bootColor = (p.id === 'cyclops' || p.id === 'wolverine' || p.id === 'ironman') ? '#facc15'
+          : (p.id === 'capitan' ? '#dc2626' : '#0f172a');
+
+        const leftSwing = walkCycle * 7;
+        const rightSwing = -walkCycle * 7;
+
+        // Pierna trasera
+        ctx.save();
+        ctx.translate(-5, -28);
+        ctx.rotate(leftSwing * 0.04);
+        ctx.fillStyle = legColor;
+        ctx.beginPath(); ctx.roundRect(-5, 0, 10, 18, 4); ctx.fill();
+        ctx.fillStyle = bootColor;
+        ctx.beginPath(); ctx.roundRect(-5, 15, 11, 13, 3); ctx.fill();
+        ctx.restore();
+
+        // Pierna delantera
+        ctx.save();
+        ctx.translate(5, -28);
+        ctx.rotate(rightSwing * 0.04);
+        ctx.fillStyle = legColor;
+        ctx.beginPath(); ctx.roundRect(-5, 0, 10, 18, 4); ctx.fill();
+        ctx.fillStyle = bootColor;
+        ctx.beginPath(); ctx.roundRect(-5, 15, 12, 13, 3); ctx.fill();
+        ctx.restore();
+
+        // Propulsores en botas de Iron Man
+        if (p.id === 'ironman') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath(); ctx.arc(-4, 2, 4, 0, Math.PI * 2); ctx.arc(6, 2, 4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // --- TORSO HEROICO ---
+        ctx.fillStyle = p.suitColor;
+        ctx.beginPath();
+        ctx.moveTo(-16, -60);
+        ctx.lineTo(17, -60);
+        ctx.lineTo(12, -26);
+        ctx.lineTo(-12, -26);
+        ctx.closePath();
+        ctx.fill();
+
+        // Sombreado lateral del torso
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath();
+        ctx.moveTo(-16, -60);
+        ctx.lineTo(-3, -60);
+        ctx.lineTo(-4, -26);
+        ctx.lineTo(-12, -26);
+        ctx.closePath();
+        ctx.fill();
+
+        // --- DETALLES ÚNICOS DE TRAJE POR HÉROE ---
+        if (p.id === 'cyclops') {
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(-14, -58); ctx.lineTo(11, -28); ctx.moveTo(14, -58); ctx.lineTo(-11, -28); ctx.stroke();
+          ctx.fillStyle = '#facc15'; ctx.fillRect(-13, -30, 26, 5);
+        } else if (p.id === 'wolverine') {
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath(); ctx.moveTo(-15, -50); ctx.lineTo(-4, -46); ctx.lineTo(-14, -42); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-14, -39); ctx.lineTo(-4, -35); ctx.lineTo(-13, -31); ctx.fill();
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(-13, -30, 26, 5);
+        } else if (p.id === 'gambito') {
+          ctx.fillStyle = '#d946ef';
+          ctx.beginPath(); ctx.roundRect(-8, -56, 20, 24, 4); ctx.fill();
+          ctx.strokeStyle = '#18181b'; ctx.lineWidth = 2;
+          ctx.strokeRect(-8, -56, 20, 24);
+        } else if (p.id === 'deadpool') {
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.5;
+          ctx.beginPath(); ctx.moveTo(-10, -34); ctx.lineTo(-24, -72); ctx.moveTo(-4, -34); ctx.lineTo(-18, -74); ctx.stroke();
+          ctx.fillStyle = '#18181b'; ctx.fillRect(-14, -52, 7, 22);
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(2, -28, 4.5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.id === 'magneto') {
+          ctx.fillStyle = '#7e22ce';
+          ctx.beginPath(); ctx.roundRect(-10, -56, 22, 14, 4); ctx.fill();
+        } else if (p.id === 'nightcrawler') {
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath(); ctx.moveTo(-14, -58); ctx.lineTo(14, -58); ctx.lineTo(2, -32); ctx.closePath(); ctx.fill();
+        } else if (p.id === 'capitan') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.beginPath(); ctx.arc(3, -48, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#dc2626'; ctx.fillRect(-12, -36, 24, 4);
+          ctx.fillStyle = '#f8fafc'; ctx.fillRect(-12, -32, 24, 4);
+        } else if (p.id === 'ironman') {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.roundRect(-9, -55, 21, 20, 4); ctx.fill();
+          ctx.fillStyle = '#38bdf8';
+          ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10;
+          ctx.beginPath(); ctx.arc(4, -46, 5, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+        } else if (p.id === 'thor') {
+          ctx.fillStyle = '#cbd5e1';
+          [-52, -43, -34].forEach((dy) => {
+            ctx.beginPath(); ctx.arc(-4, dy, 3.2, 0, Math.PI * 2); ctx.arc(7, dy, 3.2, 0, Math.PI * 2); ctx.fill();
+          });
+        } else if (p.id === 'spiderman') {
+          ctx.fillStyle = '#1d4ed8';
+          ctx.fillRect(-14, -48, 8, 20);
+          ctx.strokeStyle = '#09090b'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(-12, -52); ctx.lineTo(14, -52); ctx.moveTo(-12, -44); ctx.lineTo(14, -44); ctx.stroke();
+        } else if (p.id === 'loki') {
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2.5;
+          ctx.strokeRect(-10, -56, 22, 26);
+        } else if (p.id === 'mrfantastic' || p.id === 'invisiblewoman') {
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(-12, -60, 24, 4);
+          ctx.beginPath(); ctx.arc(3, -46, 6.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#0284c7'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('4', 0, -43);
+        } else if (p.id === 'humantorch') {
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(1, -44, 13 + Math.sin(p.animTime * 18) * 2.5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.id === 'thing') {
+          ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(-14, -48); ctx.lineTo(14, -48); ctx.moveTo(-12, -36); ctx.lineTo(12, -36); ctx.moveTo(0, -58); ctx.lineTo(0, -26); ctx.stroke();
+        }
+
+        // --- CABEZA ANATÓMICA Y DETALLES FACIALES ---
+        const skinColor = (p.id === 'nightcrawler') ? '#3730a3'
+          : (['thor', 'capitan', 'mrfantastic', 'invisiblewoman', 'gambito', 'loki'].includes(p.id))
+            ? '#fed7aa'
+            : p.suitColor;
+
+        ctx.fillStyle = skinColor;
+        ctx.beginPath();
+        ctx.arc(1, -69, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (p.id === 'cyclops') {
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath(); ctx.arc(0, -72, 12.5, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#facc15'; ctx.fillRect(1, -73, 13, 6.5);
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(3, -72, 11, 4.5);
+        } else if (p.id === 'wolverine') {
+          ctx.fillStyle = '#09090b';
+          ctx.beginPath(); ctx.moveTo(-2, -77); ctx.lineTo(-12, -89); ctx.lineTo(5, -79); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(6, -77); ctx.lineTo(16, -87); ctx.lineTo(11, -74); ctx.fill();
+          ctx.fillStyle = '#fed7aa'; ctx.fillRect(2, -66, 9, 7);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(4, -72, 7, 3);
+        } else if (p.id === 'gambito') {
+          ctx.fillStyle = '#18181b';
+          ctx.beginPath(); ctx.arc(1, -69, 13, Math.PI * 0.65, Math.PI * 1.45); ctx.fill();
+          ctx.fillStyle = '#78350f';
+          ctx.beginPath(); ctx.arc(1, -73, 12.5, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#ef4444'; ctx.fillRect(4, -71, 6, 3);
+        } else if (p.id === 'deadpool') {
+          ctx.fillStyle = '#09090b'; ctx.beginPath(); ctx.ellipse(7, -70, 5, 3.5, -0.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(7, -70, 3, 2, -0.2, 0, Math.PI * 2); ctx.fill();
+        } else if (p.id === 'magneto') {
+          ctx.fillStyle = '#991b1b';
+          ctx.beginPath(); ctx.arc(1, -70, 13.5, Math.PI * 0.85, Math.PI * 2.15); ctx.fill();
+          ctx.fillStyle = '#fed7aa'; ctx.fillRect(3, -69, 8, 8);
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(5, -71, 5, 2.5);
+        } else if (p.id === 'nightcrawler') {
+          ctx.fillStyle = '#1e1b4b';
+          ctx.beginPath(); ctx.arc(0, -73, 13, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#facc15'; ctx.fillRect(4, -71, 6, 3);
+        } else if (p.id === 'capitan') {
+          ctx.fillStyle = '#1d4ed8';
+          ctx.beginPath(); ctx.arc(1, -71, 13, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#ffffff'; ctx.font = 'bold 8px sans-serif'; ctx.fillText('A', 0, -73);
+        } else if (p.id === 'ironman') {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.roundRect(2, -76, 10, 13, 3); ctx.fill();
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(5, -72, 6, 2.5);
+        } else if (p.id === 'thor') {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(-2, -68, 14, Math.PI * 0.65, Math.PI * 2.1); ctx.fill();
+        } else if (p.id === 'spiderman') {
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(3, -71); ctx.lineTo(13, -74); ctx.lineTo(10, -67); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (p.id === 'loki') {
+          ctx.fillStyle = '#facc15';
+          ctx.beginPath(); ctx.arc(1, -71, 13, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(4, -78); ctx.quadraticCurveTo(16, -95, 7, -101); ctx.stroke();
+        } else if (p.id === 'mrfantastic') {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.arc(0, -72, 12.5, Math.PI, 0); ctx.fill();
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(-5, -73, 4, 4);
+        } else if (p.id === 'invisiblewoman') {
+          ctx.fillStyle = '#fde047';
+          ctx.beginPath(); ctx.arc(-2, -68, 14, Math.PI * 0.6, Math.PI * 2.1); ctx.fill();
+        } else if (p.id === 'thing') {
+          ctx.fillStyle = '#c2410c';
+          ctx.fillRect(1, -74, 12, 4);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(5, -70, 5, 2.5);
+        }
+
+        // --- BRAZOS ARTICULADOS Y ARMAS ---
+        const armSwing = p.slashAnim > 0 ? -0.6 : walkCycle * 0.25;
+        ctx.save();
+        ctx.translate(4, -54);
+        ctx.rotate(armSwing);
+        ctx.fillStyle = p.secondaryColor;
+        const armLen = (p.id === 'mrfantastic' && p.stretchAnim > 0) ? 95 : 18;
+        ctx.beginPath(); ctx.roundRect(0, -3, armLen, 8, 4); ctx.fill();
+
+        if (p.id === 'wolverine') {
+          ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2;
+          for (let c = -2; c <= 2; c += 2) {
+            ctx.beginPath(); ctx.moveTo(armLen, 1 + c); ctx.lineTo(armLen + 17, 1 + c); ctx.stroke();
+          }
+        } else if (p.id === 'capitan') {
+          ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(12, 4, 15, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.arc(12, 4, 10, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.arc(12, 4, 5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.id === 'thor') {
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(14, -7, 15, 11);
+          ctx.fillStyle = '#78350f'; ctx.fillRect(19, 4, 4, 9);
+        } else if (p.id === 'loki') {
+          ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(12, 22); ctx.lineTo(22, -26); ctx.stroke();
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(22, -26, 5, 0, Math.PI * 2); ctx.fill();
+        } else if (p.id === 'gambito') {
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(8, 24); ctx.lineTo(24, -28); ctx.stroke();
+        } else if (p.id === 'nightcrawler') {
+          ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.moveTo(16, 2); ctx.lineTo(42, -8); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Estela de corte al atacar
+        if (p.slashAnim > 0) {
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.arc(18, -44, 30, -0.85, 0.85);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+
+        // Escudo activo (Magneto / Sue Storm / Cap)
+        if (p.shieldTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = p.color;
+          ctx.fillStyle = p.color + '26';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - 42, 50, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Esferas metálicas orbitando alrededor de Magneto
+        if (p.id === 'magneto') {
+          for (let o = 0; o < 3; o++) {
+            const ang = p.animTime * 4 + (o * Math.PI * 2) / 3;
+            const ox = p.x + Math.cos(ang) * 34;
+            const oy = p.y - 44 + Math.sin(ang) * 14;
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath(); ctx.arc(ox, oy, 4.5, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+
+      drawLokiClone(ctx, clone) {
+        ctx.save();
+        ctx.globalAlpha = 0.62;
+        const fakeLoki = {
+          ...HEROES.find((h) => h.id === 'loki'),
+          x: clone.x,
+          y: clone.y,
+          facing: clone.facing,
+          isMoving: false,
+          hp: 100,
+          animTime: performance.now() * 0.005,
+          invulnTimer: 0,
+          shieldTimer: 0,
+          slashAnim: 0
+        };
+        this.drawHeroicCharacter(ctx, fakeLoki);
+        ctx.restore();
+      }
+
+      // ------------------------------------------------------------------------
+      // 11. DIBUJO HEROICO DE LOS 4 VILLANOS (DOOM, ULTRÓN, THANOS, GALACTUS)
+      // ------------------------------------------------------------------------
+      drawHeroicVillain(ctx, e) {
+        ctx.save();
+        const isBoss = e.type === 'boss';
+        const isGalactus = isBoss && e.villainIdx === 3;
+        const scale = isGalactus ? 2.65 : (isBoss ? 1.48 : 1.0);
+        const phase = e.phase || 1;
+
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.68)';
+        ctx.beginPath();
+        ctx.ellipse(e.x, e.y, 30 * scale, 11 * scale, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Aura intensa de Fase 2 / Fase 3
+        if (isBoss && phase >= 2) {
+          ctx.save();
+          const auraColor = phase === 3 ? 'rgba(239, 68, 68, 0.28)' : e.color + '28';
+          ctx.fillStyle = auraColor;
+          ctx.beginPath();
+          ctx.ellipse(e.x, e.y - 45 * scale, 36 * scale + Math.sin(e.animTime * 14) * 5, 52 * scale, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.translate(e.x, e.y);
+        ctx.scale(e.facing * scale, scale);
+
+        if (e.hitFlash > 0) ctx.filter = 'brightness(2.4)';
+
+        if (!isBoss) {
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath(); ctx.roundRect(-10, -26, 8, 26, 3); ctx.roundRect(3, -26, 8, 26, 3); ctx.fill();
+          ctx.fillStyle = e.color;
+          ctx.beginPath(); ctx.moveTo(-14, -56); ctx.lineTo(14, -56); ctx.lineTo(11, -26); ctx.lineTo(-11, -26); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 1.5; ctx.strokeRect(-10, -52, 20, 14);
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath(); ctx.arc(0, -65, 11.5, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fef08a';
+          ctx.fillRect(3, -68, 6, 3);
+        } else {
+          if (e.villainIdx === 0) {
+            // DOCTOR DOOM
+            const wind = Math.sin(e.animTime * 6) * 6;
+            ctx.fillStyle = '#14532d';
+            ctx.beginPath();
+            ctx.moveTo(-8, -60);
+            ctx.quadraticCurveTo(-34, -30 + wind, -44 - wind, -2);
+            ctx.lineTo(14, -4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#475569'; ctx.fillRect(-11, -26, 9, 26); ctx.fillRect(3, -26, 9, 26);
+            const steel = ctx.createLinearGradient(-16, -58, 16, -26);
+            steel.addColorStop(0, '#334155'); steel.addColorStop(0.5, '#cbd5e1'); steel.addColorStop(1, '#475569');
+            ctx.fillStyle = steel;
+            ctx.beginPath(); ctx.moveTo(-17, -60); ctx.lineTo(17, -60); ctx.lineTo(13, -26); ctx.lineTo(-13, -26); ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = '#16a34a'; ctx.fillRect(-10, -58, 20, 32);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(-13, -31, 26, 5);
+            ctx.fillStyle = '#ca8a04'; ctx.beginPath(); ctx.arc(2, -28.5, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(-9, -52, 3.2, 0, Math.PI * 2); ctx.arc(10, -52, 3.2, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(0, -68, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(-2, -73, 13, 13);
+            ctx.fillStyle = '#334155'; ctx.fillRect(4, -64, 6, 3);
+            ctx.fillStyle = '#4ade80'; ctx.shadowColor = '#4ade80'; ctx.shadowBlur = 8;
+            ctx.fillRect(3, -70, 6, 3);
+            ctx.shadowBlur = 0;
+
+          } else if (e.villainIdx === 1) {
+            // ULTRÓN PRIME
+            const chrome = ctx.createLinearGradient(-18, -62, 18, -24);
+            chrome.addColorStop(0, '#334155'); chrome.addColorStop(0.5, '#f1f5f9'); chrome.addColorStop(1, '#475569');
+            ctx.fillStyle = '#475569'; ctx.fillRect(-11, -26, 9, 26); ctx.fillRect(3, -26, 9, 26);
+            ctx.fillStyle = chrome;
+            ctx.beginPath(); ctx.moveTo(-19, -62); ctx.lineTo(19, -62); ctx.lineTo(13, -26); ctx.lineTo(-13, -26); ctx.closePath(); ctx.fill();
+
+            ctx.fillStyle = '#ef4444'; ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 14;
+            ctx.beginPath(); ctx.arc(4, -46, 6.5 + Math.sin(e.animTime * 12) * 1.2, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+
+            ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(0, -70, 13.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#94a3b8'; ctx.fillRect(-7, -84, 4, 14);
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.moveTo(2, -73); ctx.lineTo(11, -75); ctx.lineTo(9, -70); ctx.closePath(); ctx.fill();
+            const jawOffset = e.mouthOpen > 0 ? 3.5 : 0;
+            ctx.fillRect(3, -66 + jawOffset, 8, 4.5);
+
+          } else if (e.villainIdx === 2) {
+            // THANOS
+            ctx.fillStyle = '#1e3a8a'; ctx.fillRect(-12, -26, 10, 26); ctx.fillRect(3, -26, 10, 26);
+            ctx.fillStyle = '#eab308';
+            ctx.beginPath(); ctx.moveTo(-20, -62); ctx.lineTo(20, -62); ctx.lineTo(15, -26); ctx.lineTo(-15, -26); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-13, -54, 26, 14);
+
+            ctx.fillStyle = '#cbd5e1';
+            ctx.fillRect(-24, -76, 4, 58);
+
+            ctx.fillStyle = '#9333ea'; ctx.beginPath(); ctx.arc(0, -70, 14, 0, Math.PI * 2); ctx.fill();
+            if (phase === 1) {
+              ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(0, -72, 14.5, Math.PI, 0); ctx.fill();
+            } else {
+              ctx.strokeStyle = '#581c87'; ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.moveTo(4, -64); ctx.lineTo(4, -58); ctx.moveTo(8, -64); ctx.lineTo(8, -58); ctx.stroke();
+            }
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(3, -72, 6, 3);
+
+            ctx.fillStyle = '#facc15'; ctx.fillRect(10, -52, 18, 12);
+            const gemColors = ['#a855f7', '#38bdf8', '#ef4444', '#f97316', '#22c55e', '#fef08a'];
+            gemColors.forEach((gc, idx) => {
+              ctx.fillStyle = gc;
+              ctx.fillRect(13 + (idx % 3) * 4, -50 + Math.floor(idx / 3) * 5, 3, 3);
+            });
+
+          } else if (e.villainIdx === 3) {
+            // GALACTUS
+            ctx.fillStyle = '#4c1d95'; ctx.fillRect(-12, -26, 10, 26); ctx.fillRect(3, -26, 10, 26);
+            ctx.fillStyle = '#6b21a8';
+            ctx.beginPath(); ctx.moveTo(-22, -64); ctx.lineTo(22, -64); ctx.lineTo(15, -26); ctx.lineTo(-15, -26); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = '#1d4ed8'; ctx.fillRect(-14, -58, 28, 30);
+
+            ctx.fillStyle = '#7e22ce';
+            ctx.beginPath(); ctx.arc(-20, -58, 10, 0, Math.PI * 2); ctx.arc(20, -58, 10, 0, Math.PI * 2); ctx.fill();
+
+            ctx.fillStyle = '#9333ea'; ctx.beginPath(); ctx.arc(0, -71, 14, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 5;
+            ctx.beginPath();
+            ctx.moveTo(-9, -73); ctx.lineTo(-22, -106);
+            ctx.moveTo(9, -73); ctx.lineTo(22, -106);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ffffff'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 12;
+            ctx.fillRect(3, -73, 8, 4);
+            ctx.shadowBlur = 0;
+          }
+        }
+
+        ctx.restore();
+
+        // Manos cósmicas flotantes independientes de Galactus
+        if (isGalactus && e.leftHand && e.rightHand) {
+          [e.leftHand, e.rightHand].forEach((hand) => {
+            ctx.save();
+            ctx.translate(hand.x, hand.y);
+            ctx.fillStyle = '#7e22ce';
+            ctx.shadowColor = '#e879f9';
+            ctx.shadowBlur = 16;
+            ctx.beginPath();
+            ctx.arc(0, 0, 22, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            ctx.restore();
+          });
+        }
+
+        // Barra de Postura debajo de los Jefes Finales
+        if (isBoss) {
+          const pw = 84;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+          ctx.fillRect(e.x - pw / 2, e.y + 12, pw, 6);
+          ctx.fillStyle = e.stunTimer > 0 ? '#ef4444' : '#facc15';
+          ctx.fillRect(e.x - pw / 2, e.y + 12, pw * (e.posture / e.maxPosture), 6);
+        }
+
+        if (!isBoss) {
+          const bw = 46;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(e.x - bw / 2, e.y - 88, bw, 6);
+          ctx.fillStyle = e.color;
+          ctx.fillRect(e.x - bw / 2, e.y - 88, bw * (e.hp / e.maxHp), 6);
+        } else if (e.shieldTimer > 0) {
+          ctx.save();
+          ctx.strokeStyle = '#4ade80';
+          ctx.fillStyle = 'rgba(74, 222, 128, 0.22)';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(e.x, e.y - 48, 74, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      drawHeroPortrait(ctx, hero, size = 96) {
+        ctx.clearRect(0, 0, size, size);
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, hero.color + '48');
+        grad.addColorStop(1, '#060409');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.save();
+        const scale = size / 96;
+        ctx.scale(scale, scale);
+        const fakeHero = {
+          ...hero,
+          x: 48,
+          y: 88,
+          facing: 1,
+          isMoving: false,
+          hp: 100,
+          animTime: 0,
+          invulnTimer: 0,
+          berserkTimer: 0,
+          shieldTimer: 0,
+          stretchAnim: 0,
+          slashAnim: 0
+        };
+        this.drawHeroicCharacter(ctx, fakeHero);
+        ctx.restore();
+      }
+
+      drawVillainPortrait(ctx, v, size = 74) {
+        ctx.clearRect(0, 0, size, size);
+        const grad = ctx.createRadialGradient(size / 2, size / 2, 6, size / 2, size / 2, size / 2);
+        grad.addColorStop(0, v.accentColor + '50');
+        grad.addColorStop(1, '#060409');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.save();
+        const scale = v.index === 3 ? 0.42 : 0.72;
+        ctx.translate(size / 2, size - 6);
+        ctx.scale(scale, scale);
+        const fakeVillain = {
+          type: 'boss',
+          villainIdx: v.index,
+          x: 0,
+          y: 0,
+          facing: -1,
+          hitFlash: 0,
+          shieldTimer: 0
+        };
+        this.drawHeroicVillain(ctx, fakeVillain);
+        ctx.restore();
+      }
+
+      loop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
+        this.lastTime = timestamp;
+
+        this.update(dt);
+        this.render();
+
+        requestAnimationFrame((t) => this.loop(t));
+      }
+    }
+
+    let game = null;
+    window.onload = function () {
+      game = new Game();
+    };
+  </script>
+</body>
+</html>
